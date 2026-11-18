@@ -1,5 +1,6 @@
 import { t } from '$lib/i18n';
 import { formatNumber } from '$lib/i18n/intl';
+import { canonicalContentType } from '$lib/sdk/content-types';
 /**
  * Einheitliches Lesen von Datei-Uploads (multipart) für Modul-Endpoints (#33).
  *
@@ -84,7 +85,7 @@ export function checkUploadBytes(
 	if (size > rules.maxBytes) {
 		throw errors.tooLarge(t('sdk.upload.tooLarge', { mb: formatMb(rules.maxBytes) }));
 	}
-	let contentType = baseType(input.contentType);
+	let contentType = canonicalContentType(input.contentType);
 	if (!contentType && rules.detectMissingType) contentType = detectContentType(input.bytes) ?? '';
 	if (rules.allowedTypes && !rules.allowedTypes.includes(contentType)) {
 		throw fieldError(
