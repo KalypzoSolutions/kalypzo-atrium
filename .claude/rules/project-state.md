@@ -468,6 +468,12 @@
   Offen: Module-Repo nutzt noch ESLint (`ATRIUM_ESLINT_ROOT` + `eslint.config.js` des Core gibt es nicht mehr) → auf Biome + Prüfer umstellen; übrige
   eslint-plugin-svelte-Regeln (z. B. `no-unused-props`, `prefer-writable-derived`) entfallen ersatzlos.
 
+- **Schlankeres Docker-Image (2026-11-28, Branch `chore/slim-image`)**: 2,78 → 1,73 GB (Headless-Shell statt zwei Chromium, nur
+  Laufzeitpakete ohne optionale Peers und musl-Varianten), Chromium-Schicht vor `node_modules` (Neubau nach Paketänderung ~50 s statt ~4,5 min),
+  BuildKit-Cache für `bun install`. Byteweiser Archiv-Test 23 s → 2 s; Gesamtlaufzeit der Tests kaum besser (53 → 51 s, Summe der Dateien
+  begrenzt). Im Container geprüft: Seed + alle 5 Module aus atrium-basic-modules, Seiten, PDF und Vorschaubild.
+  Offen: Schriften/Bibliotheken für Chromium gezielt statt `--with-deps` (~−100 MB, braucht PDF-Vergleich), PGlite-Vorlage für Tests.
+
 ## Entscheidungen des Nutzers (nicht ungefragt ändern)
 - Module ohne App-Neubau (2026-11-26): Module **im Server je Modul** kompilieren (nicht in der Modul-Repo-CI); nach Installation **kurzer Neustart
   ohne Build** (kein Hot-Swap); **zuerst** Sofort-Fix als eigener PR.

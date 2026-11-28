@@ -202,7 +202,7 @@ offizielles Layout `server /data`, Healthcheck ohne `curl`) – Wechsel braucht 
 
 ## Chromium
 
-Der PDF-Service startet Chromium mit `--no-sandbox` (im Container ohne User-Namespaces üblich). Seiten werden ohne JavaScript gerendert, externe Requests blockiert. Das Image enthält Chromium (~400 MB). Für lokale Läufe: `bun run playwright install chromium`.
+Der PDF-Service startet Chromium mit `--no-sandbox` (im Container ohne User-Namespaces üblich). Seiten werden ohne JavaScript gerendert, externe Requests blockiert. Das Image enthält nur die Chromium-Headless-Shell (~270 MB, `playwright install --only-shell`). Für lokale Läufe: `bun run playwright install chromium`.
 
 ## Bildverarbeitung (sharp)
 
@@ -544,7 +544,21 @@ ersten Start einmal und löscht sie danach.
 
 Compose (`docker-compose.dokploy*.yml`): Volume `atrium-data:/data/atrium`, `stop_grace_period` 45 s. Ausgehend nötig:
 `api.github.com`, `codeload.github.com` (Quellen) und ggf. `registry.npmjs.org` (Module mit eigenen npm-Paketen). Das
-Image enthält dafür alle Abhängigkeiten und `src/` (Host-ABI, Tailwind).
+Image enthält dafür die Laufzeitpakete samt Compiler-Werkzeugkette (Vite, Svelte, Tailwind) und `src/` (Host-ABI, Tailwind).
+
+**Image-Aufbau** (2026-11-28): **1,73 GB** (vorher 2,78 GB).
+- **Pakete:** `node_modules` nur aus `dependencies` (`bun install --production --omit=peer`). Was der Modul-Compiler braucht, steht deshalb
+  ausdrücklich dort; Entwicklerwerkzeuge (Biome, TypeScript, PGlite, drizzle-kit) und die musl-Varianten nativer Pakete fehlen.
+  **Neues Paket, das App oder Compiler zur Laufzeit importieren → `dependencies`, nicht `devDependencies`.**
+- **Chromium:** nur die Headless-Shell, in einer eigenen Schicht, die nur an der Playwright-Version hängt. Paket-Updates bauen und
+  verteilen diese ~640 MB nicht neu (Neubau nach Paketänderung lokal ~50 s statt ~4,5 min).
+
+| Schicht | Größe |
+|---|---|
+| Debian + Bun | ~200 MB |
+| Chromium-Headless-Shell + Systembibliotheken | 641 MB |
+| `node_modules` | 414 MB |
+| Build, `src`, Rest | ~45 MB |
 
 **Messwerte** (lokal, Windows): Kompilieren je Modul 2–5 s (alle Module aus `atrium-basic-modules`, `notes` mit
 11 npm-Paketen), Installation eines kleinen Moduls im E2E bis „Fertig“ 4,5 s inkl. Probelauf und Neustart (früher voller App-Build 45–70 s).
