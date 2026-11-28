@@ -370,7 +370,8 @@ export class Supervisor {
 	/**
 	 * Alte Generation (vor Phase 4) übernehmen: deren Module als Auftrag einspielen und kompilieren. Erfolgreich →
 	 * Generationen löschen; Module, die sich nicht kompilieren lassen, fehlen danach (Anzeige „Nicht installiert“,
-	 * Wiederherstellung über das Panel bzw. nach einem Modul-Update).
+	 * Wiederherstellung über das Panel bzw. nach einem Modul-Update). Scheitert der Auftrag (Probelauf, Health-Prüfung),
+	 * bleibt `gen/` liegen und der nächste Start versucht es erneut – sonst wären Quellen und Herkunft aller Module weg.
 	 */
 	async migrateLegacy(genId) {
 		const genDir = join(this.dataDir, 'gen', String(genId));
@@ -399,7 +400,13 @@ export class Supervisor {
 		this.log(
 			`Übernehme Generation ${genId}: ${Object.keys(request.modules).join(', ') || 'keine Module'}`
 		);
-		await this.compile(planId, { partial: true });
+		const result = await this.compile(planId, { partial: true });
+		if (result !== 'done') {
+			this.log(
+				`Übernahme von Generation ${genId} gescheitert – gen/ bleibt, neuer Versuch beim nächsten Start`
+			);
+			return;
+		}
 		this.setState({ current: null, previous: null, migratedFrom: genId });
 		rmSync(join(this.dataDir, 'gen'), { recursive: true, force: true });
 	}
@@ -461,6 +468,8 @@ export class Supervisor {
 	/**
 	 * Auftrag ausführen. `planId = null`: nur `opts.recompile` (nach Core-Update).
 	 * `opts.partial`: Module, die nicht kompilieren, auslassen statt den ganzen Auftrag abzubrechen (Übergang).
+	 * Wirft nicht; Fehler landen im Status.
+	 * @returns {Promise<'done' | 'failed'>}
 	 */
 	async compile(planId, opts = {}) {
 		const startedAt = new Date().toISOString();
@@ -540,13 +549,12 @@ export class Supervisor {
 					await this.stopChild();
 					this.startChild();
 				}
-				this.finish(
+				return this.finish(
 					planId,
 					failed.length ? 'failed' : 'done',
 					failed.length ? `Nicht kompilierbar: ${failed.join(', ')}` : 'Keine Änderung',
 					tail
 				);
-				return;
 			}
 
 			step('Probelauf');
@@ -586,11 +594,12 @@ export class Supervisor {
 				tail
 			);
 			this.cleanup();
+			return 'done';
 		} catch (e) {
 			const message = e instanceof Error ? e.message : String(e);
 			write(`FEHLER: ${message}`);
 			rmSync(join(bundles, NEXT_FILE), { force: true });
-			this.finish(planId, 'failed', message, tail);
+			return this.finish(planId, 'failed', message, tail);
 		}
 	}
 
@@ -659,6 +668,7 @@ export class Supervisor {
 			rmSync(join(this.dataDir, 'staging', planId), { recursive: true, force: true });
 		}
 		this.log(`${planId ?? 'Neukompilieren'}: ${status} – ${message}`);
+		return status;
 	}
 
 	/** Build-Ordner (auch liegengebliebene `.tmp-…`) löschen, die weder aktiv noch im vorigen Stand stehen */

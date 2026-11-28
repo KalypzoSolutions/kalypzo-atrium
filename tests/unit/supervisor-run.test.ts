@@ -15,7 +15,7 @@ afterAll(() => {
 });
 
 type Internals = {
-	compile: (planId: string | null, opts?: Record<string, unknown>) => Promise<void>;
+	compile: (planId: string | null, opts?: Record<string, unknown>) => Promise<'done' | 'failed'>;
 	startChild: () => void;
 	migrateLegacy: (gen: string) => Promise<void>;
 	onCrash: () => void;
@@ -38,37 +38,43 @@ function supervisor(name: string) {
 
 const json = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 
+/** Alte Generation `g1` mit einem installierten (`fx-alt`) und einem eingebauten Modul (`fx-builtin`) anlegen */
+function legacyGeneration(s: Internals, dataDir: string) {
+	const gen = join(dataDir, 'gen', 'g1');
+	for (const id of ['fx-alt', 'fx-builtin']) {
+		mkdirSync(join(gen, 'modules', id, 'node_modules', 'x'), { recursive: true });
+		writeFileSync(join(gen, 'modules', id, 'module.ts'), `export default '${id}';`);
+		writeFileSync(join(gen, 'modules', id, 'node_modules', 'x', 'i.js'), 'x');
+	}
+	writeFileSync(
+		join(gen, 'atrium-modules.lock.json'),
+		JSON.stringify({
+			modules: {
+				'fx-alt': {
+					version: '1.0.0',
+					sourceType: 'github',
+					source: {},
+					commit: 'c',
+					contentHash: 'alt'
+				},
+				'fx-builtin': {
+					version: '1.0.0',
+					sourceType: 'builtin',
+					source: {},
+					commit: null,
+					contentHash: 'b'
+				}
+			}
+		})
+	);
+	s.setState({ current: 'g1', previous: null });
+	return gen;
+}
+
 describe('Übernahme einer alten Generation', () => {
 	it('Module der Generation werden als Auftrag kompiliert, eingebaute nicht, danach ist gen/ weg', async () => {
 		const { s, dataDir } = supervisor('legacy');
-		const gen = join(dataDir, 'gen', 'g1');
-		for (const id of ['fx-alt', 'fx-builtin']) {
-			mkdirSync(join(gen, 'modules', id, 'node_modules', 'x'), { recursive: true });
-			writeFileSync(join(gen, 'modules', id, 'module.ts'), `export default '${id}';`);
-			writeFileSync(join(gen, 'modules', id, 'node_modules', 'x', 'i.js'), 'x');
-		}
-		writeFileSync(
-			join(gen, 'atrium-modules.lock.json'),
-			JSON.stringify({
-				modules: {
-					'fx-alt': {
-						version: '1.0.0',
-						sourceType: 'github',
-						source: {},
-						commit: 'c',
-						contentHash: 'alt'
-					},
-					'fx-builtin': {
-						version: '1.0.0',
-						sourceType: 'builtin',
-						source: {},
-						commit: null,
-						contentHash: 'b'
-					}
-				}
-			})
-		);
-		s.setState({ current: 'g1', previous: null });
+		legacyGeneration(s, dataDir);
 		let captured: {
 			planId: string | null;
 			opts?: Record<string, unknown>;
@@ -77,6 +83,7 @@ describe('Übernahme einer alten Generation', () => {
 		s.compile = async (planId, opts) => {
 			const request = json(join(dataDir, 'staging', String(planId), 'request.json'));
 			captured = { planId, opts, request };
+			return 'done';
 		};
 		await s.migrateLegacy('g1');
 
@@ -90,6 +97,18 @@ describe('Übernahme einer alten Generation', () => {
 		expect(existsSync(join(staged, 'node_modules'))).toBe(false);
 		expect(existsSync(join(dataDir, 'gen'))).toBe(false);
 		expect(s.state()).toMatchObject({ current: null, migratedFrom: 'g1' });
+	});
+
+	it('scheitert der Auftrag (Probelauf/Health-Prüfung), bleibt gen/ samt Zustand für den nächsten Versuch', async () => {
+		const { s, dataDir } = supervisor('legacy-failed');
+		const gen = legacyGeneration(s, dataDir);
+		s.compile = async () => 'failed';
+		await s.migrateLegacy('g1');
+
+		expect(existsSync(join(gen, 'modules', 'fx-alt', 'module.ts'))).toBe(true);
+		expect(existsSync(join(gen, 'atrium-modules.lock.json'))).toBe(true);
+		expect(s.state()).toMatchObject({ current: 'g1' });
+		expect(s.state().migratedFrom).toBeUndefined();
 	});
 });
 
@@ -195,5 +214,79 @@ describe('Neukompilieren nach Core-Update scheitert', () => {
 		// Gleicher Fehler beim nächsten Start: kein weiterer Neustart nötig
 		await s.compile(null, { recompile: ['neu'] });
 		expect(restarts).toBe(1);
+	});
+});
+
+describe('Neue Modul-Liste startet nicht', () => {
+	it('Health-Prüfung scheitert: vorige Liste und Lock-Datei zurück, erneuter Start, Status „failed“', async () => {
+		const { s, dataDir, bundles } = supervisor('health-fail');
+		const sx = s as Internals & {
+			child: unknown;
+			compileOne: () => Promise<Record<string, unknown>>;
+			stopChild: () => Promise<void>;
+			verify: () => Promise<Record<string, unknown>>;
+			waitHealthy: () => Promise<boolean>;
+		};
+		const before = { version: 1, modules: { alt: { dir: 'alt/b1' } } };
+		const lockBefore = {
+			lockVersion: 1,
+			core: '2.0.0',
+			modules: {
+				alt: {
+					version: '1.0.0',
+					sourceType: 'zip',
+					source: {},
+					commit: null,
+					contentHash: `sha256-${'a'.repeat(64)}`
+				}
+			}
+		};
+		writeFileSync(join(bundles, 'active.json'), JSON.stringify(before));
+		writeFileSync(join(bundles, 'atrium-modules.lock.json'), JSON.stringify(lockBefore));
+
+		// Auftrag: Modul `neu` aus dem Staging installieren
+		const planId = 'plan-health-fail';
+		const staged = join(dataDir, 'staging', planId, 'modules', 'neu');
+		mkdirSync(staged, { recursive: true });
+		writeFileSync(join(staged, 'module.ts'), "export default 'neu';");
+		const entry = {
+			version: '1.0.0',
+			sourceType: 'zip',
+			source: {},
+			commit: null,
+			contentHash: contentHashOfDir(staged)
+		};
+		writeFileSync(
+			join(dataDir, 'staging', planId, 'request.json'),
+			JSON.stringify({ planId, modules: { neu: entry }, remove: [] })
+		);
+
+		let starts = 0;
+		const health = [false, true];
+		sx.child = {};
+		sx.stopChild = async () => {};
+		sx.startChild = () => {
+			starts++;
+		};
+		sx.compileOne = async () => ({ ok: true });
+		sx.verify = async () => ({
+			modules: [
+				{ id: 'alt', version: '1.0.0' },
+				{ id: 'neu', version: '1.0.0' }
+			],
+			broken: []
+		});
+		sx.waitHealthy = async () => health.shift() ?? true;
+
+		expect(await s.compile(planId)).toBe('failed');
+		// Neue Liste gestartet, gescheitert, vorige Liste wieder gestartet
+		expect(starts).toBe(2);
+		expect(json(join(bundles, 'active.json'))).toEqual(before);
+		expect(json(join(bundles, 'atrium-modules.lock.json')).modules).toEqual(lockBefore.modules);
+		expect(existsSync(join(bundles, 'active.next.json'))).toBe(false);
+		const status = json(join(dataDir, 'status.json'));
+		expect(status.state).toBe('failed');
+		expect(status.message).toContain('startet nicht');
+		expect(json(join(dataDir, 'results', `${planId}.json`)).status).toBe('failed');
 	});
 });
