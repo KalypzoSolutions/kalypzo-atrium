@@ -5,8 +5,8 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import {
 	loadBuiltInModules,
-	missingPackageName,
-	type ModuleEntry
+	type ModuleEntry,
+	missingPackageName
 } from '$lib/server/core/modules/load';
 import {
 	brokenModules,
