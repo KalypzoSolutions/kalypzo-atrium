@@ -8,8 +8,8 @@
  */
 import { closeDb } from './database/client';
 import { stopJobRunner } from './jobs';
-import { loadBuiltInModules } from './modules/load';
 import { loadBundleModules } from './modules/bundles';
+import { loadBuiltInModules } from './modules/load';
 import { allDefinitions, brokenModules, excludeUnresolvableModules } from './modules/registry';
 
 const HARD_EXIT_MS = 30_000;

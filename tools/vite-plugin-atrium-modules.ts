@@ -15,18 +15,18 @@
  *   des Projekts oder aus einem gitignorierten Ordner erzeugt werden
  * - Dev: neue/entfernte Module lösen ein volles Neuladen aus
  */
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Plugin, ViteDevServer } from 'vite';
 import {
 	CORE_MESSAGES_ID,
-	FONTS_ID,
-	PDF_TEMPLATES_ID,
 	coreMessagesSource,
+	FONTS_ID,
 	fontsSource,
+	PDF_TEMPLATES_ID,
 	pdfTemplatesSource
 } from './core-virtual.ts';
-import { LIB_DIR, hostAbiHash, hostGroupedEntries } from './host-abi.js';
+import { hostAbiHash, hostGroupedEntries, LIB_DIR } from './host-abi.js';
 import { CORE_ROOT, moduleIds, modulesDir } from './modules-dir.js';
 
 const SERVER_ID = 'virtual:atrium-modules/server';
@@ -122,9 +122,9 @@ export function hostMapSource(side: HostSide): string {
 	const lines: string[] = [];
 	for (const [group, entries] of hostGroupedEntries(side)) {
 		const id = JSON.stringify(hostGroupId(side, group));
-		entries.forEach(({ key }, i) =>
-			lines.push(`\t${JSON.stringify(key)}: () => import(${id}).then((g) => g.f${i})`)
-		);
+		entries.forEach(({ key }, i) => {
+			lines.push(`\t${JSON.stringify(key)}: () => import(${id}).then((g) => g.f${i})`);
+		});
 	}
 	return `export const loaders = {\n${lines.join(',\n')}\n};`;
 }

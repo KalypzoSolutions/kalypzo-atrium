@@ -4,19 +4,14 @@
  * in eine Bundle-Ablage und lädt es zur Laufzeit. Danach verhält es sich wie ein eingebautes Modul (Migration,
  * Endpunkte, Texte). Fehlerfälle machen nur das betroffene Modul „defekt“.
  */
+
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import {
-	adminContext,
-	apiCall,
-	createApiKey,
-	enableModule,
-	registerCoreApi,
-	syncModules,
-	useTestDatabase
-} from '$testing';
+import { moduleUiLoader } from '$lib/sdk/client/module-ui-registry';
+import type { RequestContext } from '$lib/sdk/types';
+import { guardModulePage } from '$lib/server/core/internal-pages';
 import {
 	bundleClientFile,
 	bundleUtilities,
@@ -34,11 +29,17 @@ import {
 	unregisterModule
 } from '$lib/server/core/modules/registry';
 import { listModuleProblems } from '$lib/server/core/modules/service';
-import { guardModulePage } from '$lib/server/core/internal-pages';
-import { moduleUiLoader } from '$lib/sdk/client/module-ui-registry';
-import type { RequestContext } from '$lib/sdk/types';
-import { CORE_ROOT } from '../../tools/modules-dir.js';
+import {
+	adminContext,
+	apiCall,
+	createApiKey,
+	enableModule,
+	registerCoreApi,
+	syncModules,
+	useTestDatabase
+} from '$testing';
 import { COMPILE_PREFIX, removeWorkDir } from '../../scripts/module-compiler/lib.mjs';
+import { CORE_ROOT } from '../../tools/modules-dir.js';
 
 const FIXTURE = join(CORE_ROOT, 'tests', 'fixtures', 'bundle-modules', 'fx-bundle');
 const COMPILER = join(CORE_ROOT, 'scripts', 'module-compiler', 'compile.mjs');

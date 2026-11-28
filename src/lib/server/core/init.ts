@@ -1,15 +1,15 @@
-import { bootstrapAdmin } from './auth/users';
 import { registerCoreApi } from './api/endpoints';
-import { runCoreMigrations } from './database/migrate';
+import { bootstrapAdmin } from './auth/users';
 import { getDb } from './database/client';
+import { runCoreMigrations } from './database/migrate';
 import { env } from './env';
-import { loadBuiltInModules } from './modules/load';
-import { loadBundleModules } from './modules/bundles';
-import { syncModules } from './modules/service';
-import { reconcileInstallEvents } from './modules/install/supervisor-link';
-import { syncInstallsFromLock } from './modules/install/manage';
-import { seedSettingsFromEnv } from './settings/env-seed';
 import { installServerLocale, setSystemLocaleCache } from './i18n/locale';
+import { loadBundleModules } from './modules/bundles';
+import { syncInstallsFromLock } from './modules/install/manage';
+import { reconcileInstallEvents } from './modules/install/supervisor-link';
+import { loadBuiltInModules } from './modules/load';
+import { syncModules } from './modules/service';
+import { seedSettingsFromEnv } from './settings/env-seed';
 import { getSetting } from './settings/service';
 // Host-Registry für separat kompilierte Modul-Bundles (nur Lazy-Loader, lädt beim Import nichts)
 import 'virtual:atrium-host/server';

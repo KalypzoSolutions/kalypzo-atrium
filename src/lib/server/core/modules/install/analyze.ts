@@ -8,6 +8,7 @@ import { join, relative, sep } from 'node:path';
 import { eq } from 'drizzle-orm';
 import semver from 'semver';
 import { localized, t } from '$lib/i18n';
+import { HOST_PACKAGES } from '../../../../../../tools/host-abi.js';
 import { getDb, schema } from '../../database/client';
 import { CORE_PACKAGES, CORE_VERSION } from '../../version';
 import { canonicalChecksumFor } from '../migration-checksum';
@@ -16,7 +17,6 @@ import { getDefinition, getModulePackage } from '../registry';
 import { RESERVED_MODULE_IDS } from '../types';
 import type { DiscoveredModule } from './discover';
 import { runtimeModulesDir } from './supervisor-link';
-import { HOST_PACKAGES } from '../../../../../../tools/host-abi.js';
 
 /** npm-Namen der geteilten Pakete der Host-ABI (`svelte/…` → `svelte`; ohne `$app/*`) */
 const SHARED_PACKAGES = new Set(

@@ -2,10 +2,11 @@
  * Supervisor-Abläufe ohne echte App (Kindprozess und Kompilieren ersetzt): Übernahme alter Generationen (vor der
  * Bundle-Ablage) und Rückfall bei wiederholten Abstürzen mit den echten Dateien der Ablage.
  */
+
+import { afterAll, describe, expect, it } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'bun:test';
 import { contentHashOfDir, Supervisor } from '../../scripts/supervisor/lib.mjs';
 
 const root = mkdtempSync(join(tmpdir(), 'atrium-suprun-'));

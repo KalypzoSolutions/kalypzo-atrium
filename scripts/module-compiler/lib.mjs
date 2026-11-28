@@ -34,12 +34,12 @@ import { basename, join, resolve } from 'node:path';
 import { svelte, vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { build } from 'vite';
 import {
+	allowedLibFiles,
 	CLIENT_PACKAGE_TARGETS,
 	HOST_PACKAGES,
-	LIB_DIR,
-	allowedLibFiles,
 	hostAbiHash,
-	hostLibFiles
+	hostLibFiles,
+	LIB_DIR
 } from '../../tools/host-abi.js';
 import { CORE_ROOT } from '../../tools/modules-dir.js';
 import { contentHashOfDir } from '../supervisor/lib.mjs';

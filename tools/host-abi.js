@@ -4,7 +4,7 @@
  * Gemeinsam für das Vite-Plugin (Registry `virtual:atrium-host/{client,server}`) und den Modul-Compiler.
  *
  * - Pakete, die genau einmal existieren dürfen (Svelte-Laufzeit, SvelteKit-`$app/*`, Toasts, zod, drizzle).
- * - Die für Module freigegebenen `$lib`-Bereiche (siehe ESLint `moduleRules`, `docs/module-development.md`):
+ * - Die für Module freigegebenen `$lib`-Bereiche (Prüfer `tools/module-boundaries.ts`, `docs/module-development.md`):
  *   je Datei ein Eintrag, Schlüssel `lib:<Pfad relativ zu src/lib>` – unabhängig davon, ob ein Modul
  *   `$lib/components/ui/button`, `…/button/index` oder `…/button/index.ts` schreibt.
  *

@@ -2,20 +2,21 @@
  * Host-ABI (Umbau „Module ohne App-Neubau“, Phase 1): Liste der geteilten Pakete/`$lib`-Dateien, Schlüssel je Datei,
  * ABI-Kennung und die Registry, über die separat kompilierte Modul-Bundles die Instanzen des Core bekommen.
  */
-import { existsSync } from 'node:fs';
+
 import { describe, expect, it } from 'bun:test';
+import { existsSync } from 'node:fs';
 import { abi, host } from 'virtual:atrium-host/server';
 import { createHost } from '$lib/host/registry';
 import {
+	allowedLibFiles,
 	CLIENT_SHARED_LIB,
 	HOST_PACKAGES,
-	LIB_DIR,
-	allowedLibFiles,
 	hostAbiHash,
 	hostEntries,
 	hostKeyForFile,
 	hostLibFiles,
-	hostPackageTarget
+	hostPackageTarget,
+	LIB_DIR
 } from '../../tools/host-abi.js';
 
 describe('Host-ABI-Liste', () => {

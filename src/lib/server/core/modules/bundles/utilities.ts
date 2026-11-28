@@ -65,7 +65,9 @@ async function build(extra: string[]): Promise<UtilitiesCss | null> {
 		) => Promise<{ build: (candidates: string[]) => string }>;
 	};
 	const { Scanner } = (await load(TAILWIND_OXIDE)) as {
-		Scanner: new (opts: { sources: { base: string; pattern: string; negated: boolean }[] }) => {
+		Scanner: new (opts: {
+			sources: { base: string; pattern: string; negated: boolean }[];
+		}) => {
 			scan: () => string[];
 		};
 	};

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 // Umbau „Module ohne App-Neubau“, Phase 3: `fx-bundle` ist NICHT im App-Build – der E2E-Server kompiliert es erst
 // nach dem Build einzeln (scripts/e2e-server.mjs) und lädt es zur Laufzeit. Geprüft: Server-Rendering aus dem

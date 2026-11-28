@@ -1,10 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { error } from '@sveltejs/kit';
 import {
-	UTILITIES_FILE,
-	UTILITIES_ID,
 	bundleClientFile,
-	bundleUtilities
+	bundleUtilities,
+	UTILITIES_FILE,
+	UTILITIES_ID
 } from '$lib/server/core/modules/bundles';
 import type { RequestHandler } from './$types';
 

@@ -2,19 +2,20 @@
  * Supervisor – reine Teile: Inhaltshash wie in der Vorschau, Planung der Bundle-Ablage (welche Module kompiliert,
  * wiederverwendet, entfernt oder nach einem Core-Update neu kompiliert werden) und Verhalten bei Abstürzen.
  */
+
+import { afterAll, describe, expect, it } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'bun:test';
 import { contentHash, readModuleArchive } from '$lib/server/core/modules/install/archive';
 import {
 	bundleBuildId,
+	type LockEntry,
 	planCompile,
 	readActive,
 	staleModules,
 	unreferencedBuilds,
-	writeJsonAtomic,
-	type LockEntry
+	writeJsonAtomic
 } from '../../scripts/supervisor/bundles.mjs';
 import { contentHashOfDir, crashDecision, moduleFolders } from '../../scripts/supervisor/lib.mjs';
 import { filesOf, makeZip } from '../helpers/module-zip';

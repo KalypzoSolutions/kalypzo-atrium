@@ -14,14 +14,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { abi as hostAbi, host } from 'virtual:atrium-host/server';
+import { host, abi as hostAbi } from 'virtual:atrium-host/server';
 import { addMessages, type Locale, type LocalizedText } from '$lib/i18n';
-import type { ModuleUi } from '$lib/sdk/types/module-ui';
 import { setServerUiResolver } from '$lib/sdk/client/module-ui-registry';
+import type { ModuleUi } from '$lib/sdk/types/module-ui';
 import type { ModuleBundleMeta } from '../../../../../../scripts/module-compiler/lib.mjs';
+import { conventionMessageFor, importProblem } from '../load';
 import { getDefinition, markModuleBroken, registerModule } from '../registry';
 import type { ModuleDefinition } from '../types';
-import { conventionMessageFor, importProblem } from '../load';
 import { utilitiesCss } from './utilities';
 
 export const BUNDLE_ACTIVE_FILE = 'active.json';

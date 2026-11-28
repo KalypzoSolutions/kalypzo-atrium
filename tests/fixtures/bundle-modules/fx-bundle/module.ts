@@ -5,6 +5,7 @@
  */
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { t } from '$lib/sdk/i18n';
 import {
 	defineEndpoint,
 	defineModule,
@@ -12,7 +13,6 @@ import {
 	moduleDb,
 	rowsOf
 } from '$lib/sdk/server';
-import { t } from '$lib/sdk/i18n';
 import pkg from './atrium-module.json';
 import m0001 from './migrations/0001_init.sql?raw';
 

@@ -3,6 +3,8 @@
  * eigener Prozess – und prüfen, dass die Bundles die Host-ABI nutzen statt Kopien, das CSS die Modulklassen enthält
  * und das Server-Bundle gegen die echte Host-Registry lädt. Dazu die Fehlerfälle mit klarer Meldung.
  */
+
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import {
 	existsSync,
 	mkdirSync,
@@ -14,17 +16,16 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { host } from 'virtual:atrium-host/server';
 import type { ModuleDefinition } from '$lib/server/core/modules/types';
-import { hostAbiHash } from '../../tools/host-abi.js';
-import { CORE_ROOT } from '../../tools/modules-dir.js';
-import { contentHashOfDir, Supervisor } from '../../scripts/supervisor/lib.mjs';
 import {
 	COMPILE_PREFIX,
-	removeWorkDir,
-	type ModuleBundleMeta
+	type ModuleBundleMeta,
+	removeWorkDir
 } from '../../scripts/module-compiler/lib.mjs';
+import { contentHashOfDir, Supervisor } from '../../scripts/supervisor/lib.mjs';
+import { hostAbiHash } from '../../tools/host-abi.js';
+import { CORE_ROOT } from '../../tools/modules-dir.js';
 
 const FIXTURES = join(CORE_ROOT, 'tests', 'fixtures', 'modules');
 const COMPILER = join(CORE_ROOT, 'scripts', 'module-compiler', 'compile.mjs');
