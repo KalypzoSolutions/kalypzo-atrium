@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { entries } from 'virtual:atrium-modules/server';
+import { entries as lazyEntries } from 'virtual:atrium-modules/server';
 import { manifestFromPackage } from '$lib/sdk/server';
 import { conventionProblem } from '$lib/server/core/modules/load';
 import {
@@ -21,6 +21,10 @@ import type { ModuleDefinition } from '$lib/server/core/modules/types';
 import { moduleIds, modulesDir } from '../../tools/modules-dir.js';
 
 const DIR = modulesDir();
+// module.ts der Module vorab laden (der Lader importiert sie einzeln und lazy)
+const entries = await Promise.all(
+	lazyEntries.map(async (e) => ({ ...e, definition: (await e.load()).default as ModuleDefinition }))
+);
 
 describe('installierte Module erfüllen das Paketformat', () => {
 	it('jeder Modulordner ist im Build', () => {
