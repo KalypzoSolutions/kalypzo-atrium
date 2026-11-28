@@ -4,7 +4,7 @@
  * Regeln von der eigenen Modul-ID und vom Modulverzeichnis (`ATRIUM_MODULES_DIR`) abhängen und eine statische
  * `biome.json` das nicht abbilden kann. Beschrieben in `docs/module-development.md` → „Erlaubte Importe“.
  *
- * Erlaubt: `$lib/sdk/*`, `$lib/components/{ui,layout,forms}`, `$lib/forms`, `$lib/pdf-lists`, `$lib/utils`,
+ * Erlaubt: die `$lib`-Bereiche der Host-ABI (`tools/host-abi.js`: `sdk`, `components/{ui,layout,forms}`, `forms`, `pdf-lists`, `utils`),
  * eigene Moduldateien und fremde Module NUR als `import type … from '$modules/<anderes>/contract'`.
  * Die Core-Regeln (#47) erkennen nur direkte Zugriffe (`core.database.db`, kein Destrukturieren/Alias).
  * Tests der Module (`<id>/tests/**`, `_integration/**`) sind ausgenommen.
@@ -14,6 +14,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
+import { HOST_LIB_DIRS, HOST_LIB_FILES } from './host-abi.js';
 import { moduleIds, modulesDir } from './modules-dir.js';
 
 export interface BoundaryViolation {
@@ -24,8 +25,16 @@ export interface BoundaryViolation {
 }
 
 const DOCS = '(siehe docs/module-development.md → „Erlaubte Importe“)';
-const ALLOWED_LIB =
-	/^\$lib\/(?:(?:sdk|forms|pdf-lists)(?:\/|$)|utils(?:\.js)?$|components\/(?:ui|layout|forms)(?:\/|$))/;
+const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/**
+ * Für Module freigegebene `$lib`-Bereiche – dieselbe Liste wie die Host-ABI (`tools/host-abi.js`), damit Prüfer und
+ * Modul-Compiler nicht auseinanderlaufen. Ergebnis z. B. `^$lib/(?:(?:sdk|forms|…|components/ui)(?:/|$)|utils(?:[.](?:js|ts))?$)`.
+ */
+const ALLOWED_LIB = new RegExp(
+	`^\\$lib/(?:(?:${HOST_LIB_DIRS.map(escapeRegex).join('|')})(?:/|$)|${HOST_LIB_FILES.map(
+		(f) => `${escapeRegex(f.replace(/\.ts$/, ''))}(?:[.](?:js|ts))?$`
+	).join('|')})`
+);
 
 /** Prüft den Quelltext einer Datei des Moduls `ownId`; `file` ist absolut oder relativ zum Modulverzeichnis. */
 export function checkModuleSource(

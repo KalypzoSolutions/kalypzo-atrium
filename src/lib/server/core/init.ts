@@ -4,12 +4,15 @@ import { getDb } from './database/client';
 import { runCoreMigrations } from './database/migrate';
 import { env } from './env';
 import { installServerLocale, setSystemLocaleCache } from './i18n/locale';
+import { loadBundleModules } from './modules/bundles';
 import { syncInstallsFromLock } from './modules/install/manage';
 import { reconcileInstallEvents } from './modules/install/supervisor-link';
 import { loadBuiltInModules } from './modules/load';
 import { syncModules } from './modules/service';
 import { seedSettingsFromEnv } from './settings/env-seed';
 import { getSetting } from './settings/service';
+// Host-Registry für separat kompilierte Modul-Bundles (nur Lazy-Loader, lädt beim Import nichts)
+import 'virtual:atrium-host/server';
 
 let started: Promise<void> | undefined;
 let apiRegistered = false;
@@ -25,6 +28,8 @@ export function initCore(opts: { migrate?: boolean } = {}): Promise<void> {
 			apiRegistered = true;
 		}
 		await loadBuiltInModules();
+		// Vorkompilierte Bundles (ATRIUM_DATA_DIR/bundles) nach den eingebauten Modulen
+		await loadBundleModules();
 		await syncModules();
 		if (e.INITIAL_ADMIN_EMAIL && e.INITIAL_ADMIN_PASSWORD) {
 			const created = await bootstrapAdmin(e.INITIAL_ADMIN_EMAIL, e.INITIAL_ADMIN_PASSWORD);

@@ -16,6 +16,8 @@ import { LOCALE_COOKIE, resolveLocale, withLocale } from '$lib/server/core/i18n/
 import { initCore } from '$lib/server/core/init';
 import { startJobRunner } from '$lib/server/core/jobs';
 import { installShutdownHandlers, runVerifyAndExit } from '$lib/server/core/lifecycle';
+import { bundleUtilities } from '$lib/server/core/modules/bundles';
+import { isModulePreparing } from '$lib/server/core/modules/registry';
 import { isModuleEnabled } from '$lib/server/core/modules/service';
 import { getSetting } from '$lib/server/core/settings/service';
 import { applyAppearance, loadUserPrefs } from '$lib/server/core/settings/user-prefs';
@@ -29,8 +31,11 @@ const PUBLIC_PAGES = [
 	'/login/qr',
 	'/login/qr/claim'
 ];
-/** Öffentliche Modulseiten (`/p/<moduleId>/…`) sowie Logo/Icons (`/branding/…`): keine Session nötig */
-const PUBLIC_PREFIXES = ['/p/', '/branding/'];
+/**
+ * Öffentliche Modulseiten (`/p/<moduleId>/…`), Logo/Icons (`/branding/…`) und die Browser-Dateien vorkompilierter
+ * Modul-Bundles (`/_atrium/modules/…`, wie `/_app/` öffentlich – auch `/p/…`-Seiten brauchen sie): keine Session nötig
+ */
+const PUBLIC_PREFIXES = ['/p/', '/branding/', '/_atrium/modules/'];
 
 if (!building && process.env.ATRIUM_VERIFY_ONLY === '1') {
 	// Probelauf des Supervisors: nur Module prüfen, keine Datenbank, dann beenden (lifecycle.ts)
@@ -150,9 +155,10 @@ const guard: Handle = async ({ event, resolve }) => {
 		) {
 			throw redirect(303, '/profile?tab=security&mustChange=1');
 		}
-		// Moduloberfläche (auch eingebettet): deaktivierte Module sind nicht erreichbar
+		// Moduloberfläche (auch eingebettet): deaktivierte Module sind nicht erreichbar. Ausnahme: Module, die nach einem
+		// Core-Update gerade neu kompiliert werden – deren Seiten-Load antwortet 503 mit Hinweis (Fehlerseite im Layout)
 		const m = /^\/(?:modules|p|embed)\/([^/]+)/.exec(path);
-		if (m && !(await isModuleEnabled(m[1] as string))) {
+		if (m && !isModulePreparing(m[1] as string) && !(await isModuleEnabled(m[1] as string))) {
 			return new Response(t('core-server.moduleUnavailable'), { status: 404 });
 		}
 	}
@@ -192,7 +198,14 @@ const headers: Handle = async ({ event, resolve }) => {
 	let appName: Promise<string> | undefined;
 	const response = await resolve(event, {
 		// Läuft beim Rendern (nach Session und Layout-Load): der Theme-Cookie ist dann bereits abgeglichen
-		transformPageChunk: async ({ html }) => {
+		transformPageChunk: async ({ html: chunk }) => {
+			let html = chunk;
+			// Gemeinsames Utilities-CSS der Modul-Bundles als LETZTES Stylesheet (nach dem CSS des Core), damit seine
+			// Reihenfolge gilt – siehe core/modules/bundles/utilities.ts
+			if (html.includes('</head>')) {
+				const u = await bundleUtilities();
+				if (u) html = html.replace('</head>', `<link rel="stylesheet" href="${u.url}">\n</head>`);
+			}
 			if (!html.includes('%app.')) return html;
 			appearance ??= appearanceFor(event);
 			brand ??= brandingState().then(brandVersion);

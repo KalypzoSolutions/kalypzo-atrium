@@ -2,6 +2,7 @@ import type { Actions } from '@sveltejs/kit';
 import { z } from 'zod';
 import { localized, t } from '$lib/i18n';
 import { BULK_MODULE_MAX_IDS, bulkModuleAction } from '$lib/server/core/modules/bulk';
+import { clientBundles } from '$lib/server/core/modules/bundles';
 import {
 	checkUpdates,
 	installDrift,
@@ -47,6 +48,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		),
 		/** Gewünscht, aber nicht im laufenden Stand (z. B. nach Verlust des Volumes) */
 		drift,
+		/** Module, die als vorkompiliertes Bundle laufen (Herkunft ohne Eintrag: „vorkompiliert“ statt „im Build“) */
+		bundled: clientBundles().map((b) => b.id),
 		canInstall: locals.ctx.permissions.has('core.modules.install') && isAdministrator(locals.ctx),
 		installStatus: installStatus(),
 		twoFactorEnabled: locals.user?.twoFactorEnabled ?? false,

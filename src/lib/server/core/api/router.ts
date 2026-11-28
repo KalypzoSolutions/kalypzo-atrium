@@ -8,6 +8,7 @@ import { isUniqueViolation, logError } from '../db-errors';
 import { env } from '../env';
 import { errors, isCoreError } from '../errors';
 import { userLocale, withLocale } from '../i18n/locale';
+import { isModulePreparing } from '../modules/registry';
 import { isModuleEnabled } from '../modules/service';
 import { has } from '../permissions/service';
 import { hit } from '../rate-limit';
@@ -213,6 +214,9 @@ async function execute(
 		: url.pathname;
 	const { match, pathExists, allowed } = matchEndpoint(request.method, pathname);
 	if (!match) {
+		// Modul wird nach einem Core-Update gerade neu kompiliert: vorübergehend nicht da, kein 404
+		const moduleId = /^\/modules\/([a-z][a-z0-9-]*)(?:\/|$)/.exec(pathname)?.[1];
+		if (moduleId && isModulePreparing(moduleId)) throw errors.unavailable(t('modules.preparing'));
 		if (!pathExists) throw errors.notFound(t('api.endpointNotFound'));
 		const r = errorResponse(errors.methodNotAllowed(), requestId);
 		r.headers.set('allow', allowed.join(', '));
