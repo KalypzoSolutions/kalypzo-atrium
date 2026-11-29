@@ -378,7 +378,6 @@ async function uninstallMany(
 		}
 	} else {
 		const code = eligible.filter((x) => x.removeCode);
-		let planFailed = false;
 		if (code.length && planId) {
 			try {
 				await requestSupervisorBuild(
@@ -392,19 +391,19 @@ async function uninstallMany(
 					new Map()
 				);
 			} catch (e) {
-				planFailed = true;
 				for (const x of code) await fail(x.id, e);
 			}
 		}
+		// Mit Code-Entfernung löscht erst `reconcileInstallEvents` den Eintrag, wenn der Supervisor Erfolg meldet –
+		// scheitert der Neubau, läuft das Modul weiter und braucht Quelle/Commit für Updates und Sicherungen.
 		for (const x of eligible) {
-			if (x.removeCode && planFailed) continue;
+			if (x.removeCode) continue;
 			try {
 				await db.delete(schema.moduleInstall).where(eq(schema.moduleInstall.id, x.id));
-				if (!x.removeCode)
-					await db
-						.update(schema.moduleInstallEvent)
-						.set({ status: 'done' })
-						.where(eq(schema.moduleInstallEvent.id, eventIds.get(x.id)!));
+				await db
+					.update(schema.moduleInstallEvent)
+					.set({ status: 'done' })
+					.where(eq(schema.moduleInstallEvent.id, eventIds.get(x.id)!));
 			} catch (e) {
 				await fail(x.id, e);
 			}

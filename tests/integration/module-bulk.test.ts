@@ -4,13 +4,14 @@
  * mit gemeinsamen Prüfungen, einer Re-Auth und EINEM Supervisor-Neubau.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { eq, inArray } from 'drizzle-orm';
 import type { RequestContext } from '$lib/sdk/types';
 import { bulkModuleAction } from '$lib/server/core/modules/bulk';
 import { checkUpdates, uninstallModules } from '$lib/server/core/modules/install/manage';
+import { reconcileInstallEvents } from '$lib/server/core/modules/install/supervisor-link';
 import { enabledModuleIds, invalidateModuleStateCache } from '$lib/server/core/modules/state';
 import {
 	adminContext,
@@ -268,12 +269,20 @@ describe('uninstallModules', () => {
 			for (const e of events) {
 				expect(e).toMatchObject({ action: 'uninstall', status: 'requested' });
 			}
-			expect(
-				await db
-					.select()
+			// Installations-Einträge bleiben, bis der Supervisor Erfolg meldet (scheitert er, laufen die Module weiter)
+			const installRows = () =>
+				db
+					.select({ id: schema.moduleInstall.id })
 					.from(schema.moduleInstall)
-					.where(inArray(schema.moduleInstall.id, ['fx-board', 'fx-consumer']))
-			).toEqual([]);
+					.where(inArray(schema.moduleInstall.id, ['fx-board', 'fx-consumer']));
+			expect((await installRows()).map((x) => x.id).sort()).toEqual(['fx-board', 'fx-consumer']);
+			mkdirSync(join(data, 'results'), { recursive: true });
+			writeFileSync(
+				join(data, 'results', `${r.planId}.json`),
+				JSON.stringify({ planId: r.planId, status: 'done', message: 'ok', finishedAt: '' })
+			);
+			expect(await reconcileInstallEvents()).toBe(2);
+			expect(await installRows()).toEqual([]);
 			expect(
 				await db
 					.select()

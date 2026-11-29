@@ -5,7 +5,7 @@
  * `<data>/status.json` und das Ergebnis nach `<data>/results/<planId>.json`.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { and, eq } from 'drizzle-orm';
 import { t } from '$lib/i18n';
@@ -87,19 +87,25 @@ export async function requestSupervisorBuild(
 	if (!/^[A-Za-z0-9_-]{8,80}$/.test(request.planId))
 		throw errors.badRequest(t('install.service.invalidPlan'));
 	const root = join(data, 'staging', request.planId);
-	for (const [id, tree] of files) {
-		const dir = resolve(root, 'modules', id);
-		for (const [rel, bytes] of tree) {
-			const target = resolve(dir, rel);
-			if (!target.startsWith(dir + sep))
-				throw errors.badRequest(t('install.service.invalidModulePath'));
-			await mkdir(dirname(target), { recursive: true });
-			await writeFile(target, bytes);
+	try {
+		for (const [id, tree] of files) {
+			const dir = resolve(root, 'modules', id);
+			for (const [rel, bytes] of tree) {
+				const target = resolve(dir, rel);
+				if (!target.startsWith(dir + sep))
+					throw errors.badRequest(t('install.service.invalidModulePath'));
+				await mkdir(dirname(target), { recursive: true });
+				await writeFile(target, bytes);
+			}
 		}
+		await mkdir(root, { recursive: true });
+		await writeFile(join(root, 'request.json'), JSON.stringify(request, null, '\t'));
+		process.send!({ type: 'atrium:build', planId: request.planId });
+	} catch (e) {
+		// Kein halber Auftrag im Staging: der Supervisor würde ihn sonst später finden
+		await rm(root, { recursive: true, force: true });
+		throw e;
 	}
-	await mkdir(root, { recursive: true });
-	await writeFile(join(root, 'request.json'), JSON.stringify(request, null, '\t'));
-	process.send!({ type: 'atrium:build', planId: request.planId });
 }
 
 const IDLE: SupervisorStatus = {
@@ -171,6 +177,9 @@ export async function reconcileInstallEvents(): Promise<number> {
 				.values({ id: ev.moduleId, ...row })
 				.onConflictDoUpdate({ target: schema.moduleInstall.id, set: row });
 		}
+		// Deinstallation erst nach erfolgreichem Neubau austragen (siehe `uninstallMany`)
+		if (r.status === 'done' && ev.action === 'uninstall')
+			await db.delete(schema.moduleInstall).where(eq(schema.moduleInstall.id, ev.moduleId));
 		await db
 			.update(schema.moduleInstallEvent)
 			.set({ status: r.status, detail: r.message.slice(0, 500) })
