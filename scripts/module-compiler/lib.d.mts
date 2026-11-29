@@ -52,6 +52,11 @@ export declare function unresolvedPackage(message: string): string | null;
 export declare function coreFileIsPure(id: string): boolean;
 export declare function removeWorkDir(dir: string): void;
 export declare function installedPackageNames(nodeModules: string): string[];
+export declare function dedupablePackages(
+	moduleNodeModules: string,
+	coreNodeModules: string,
+	exclude?: Set<string>
+): { dedupe: string[]; skipped: { name: string; version: string; conflicts: string[] }[] };
 export declare function tailwindCandidates(dir: string): Promise<string[]>;
 export declare function compileModule(opts: {
 	moduleDir: string;
