@@ -14,6 +14,7 @@ import { bulkUserAction, exportUsersCsv } from '$lib/server/core/auth/admin/bulk
 import {
 	activeImpersonation,
 	assertNotImpersonating,
+	impersonationsOf,
 	invalidateImpersonationCache,
 	startImpersonation,
 	stopImpersonation
@@ -32,7 +33,13 @@ import {
 } from '$lib/server/core/auth/admin/sessions';
 import { explainUserPermissions, userStats } from '$lib/server/core/auth/admin/stats';
 import { contextForUser, resolveSession } from '$lib/server/core/auth/context';
-import { bootstrapAdmin, createUser, listUserIds, listUsers } from '$lib/server/core/auth/users';
+import {
+	bootstrapAdmin,
+	createUser,
+	listUserIds,
+	listUsers,
+	updateUser
+} from '$lib/server/core/auth/users';
 import { getDb, schema } from '$lib/server/core/database/client';
 import { setMailTransportForTests } from '$lib/server/core/mail';
 import { syncModules } from '$lib/server/core/modules/service';
@@ -470,5 +477,49 @@ describe('Migration 0013', () => {
 		await getDb().execute(sql.raw(update));
 		const [u] = await getDb().select().from(schema.user).where(eq(schema.user.id, helperId));
 		expect(u!.lastLoginAt).toBeInstanceOf(Date);
+	});
+});
+
+describe('E-Mail-Wechsel durch die Verwaltung', () => {
+	it('macht offene Reset-Links an die alte Adresse ungültig', async () => {
+		const id = await createUser(admin, {
+			name: 'Erik Email',
+			email: 'old-mail@example.test',
+			password: PW
+		});
+		const { url } = await createPasswordResetLink(admin, id);
+		const token = new URL(url).searchParams.get('token')!;
+		await updateUser(admin, id, { email: 'new-mail@example.test' });
+		await expect(
+			getAuth().api.resetPassword({ body: { newPassword: 'taken-over-123', token } })
+		).rejects.toThrow();
+		expect(await signIn('new-mail@example.test', PW)).toBe(true);
+	});
+});
+
+describe('Impersonation-Verlauf', () => {
+	it('zeigt die neuesten Einträge, nicht die ältesten', async () => {
+		const id = await createUser(admin, {
+			name: 'Vera Verlauf',
+			email: 'history@example.test',
+			password: PW
+		});
+		const day = (d: number) => new Date(Date.UTC(2026, 0, d));
+		await getDb()
+			.insert(schema.userImpersonation)
+			.values(
+				[1, 2, 3].map((d) => ({
+					id: crypto.randomUUID(),
+					adminUserId: adminId,
+					targetUserId: id,
+					reason: `Tag ${d}`,
+					startedAt: day(d),
+					expiresAt: day(d),
+					endedAt: day(d),
+					endReason: 'stopped' as const
+				}))
+			);
+		const rows = await impersonationsOf(admin, id, 2);
+		expect(rows.map((r) => r.reason)).toEqual(['Tag 3', 'Tag 2']);
 	});
 });

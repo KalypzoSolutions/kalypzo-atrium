@@ -290,3 +290,21 @@ describe('Neue Modul-Liste startet nicht', () => {
 		expect(json(join(dataDir, 'results', `${planId}.json`)).status).toBe('failed');
 	});
 });
+
+describe('Probelauf mit kaputtem Bericht', () => {
+	it('scheitert sauber statt den Supervisor zu beenden', async () => {
+		const build = join(root, 'verify-build');
+		mkdirSync(build, { recursive: true });
+		const s = new Supervisor({
+			coreRoot: join(__dirname, '..', '..'),
+			dataDir: join(root, 'verify'),
+			baseBuildDir: build,
+			abi: 'abi-0123456789abcdef',
+			log: () => {}
+		}) as unknown as { verify: (write: (m: string) => void) => Promise<unknown> };
+		writeFileSync(join(build, 'index.js'), "console.log('ATRIUM_VERIFY {kaputt');");
+		await expect(s.verify(() => {})).rejects.toThrow('unlesbar');
+		writeFileSync(join(build, 'index.js'), "console.log('ATRIUM_VERIFY {}');");
+		await expect(s.verify(() => {})).rejects.toThrow('unvollständig');
+	});
+});
