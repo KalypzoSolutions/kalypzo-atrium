@@ -5,6 +5,12 @@ export declare const VERIFY_PREFIX: string;
 export type { LockEntry } from './bundles.mjs';
 
 export declare function contentHashOfDir(dir: string): string;
+/** Für die Setups der Modul-Repos: Paketkopien entfernen, die der Core in derselben Hauptversion hat */
+export declare function dedupeModulePackages(
+	modulesDir: string,
+	coreRoot: string,
+	wanted?: Record<string, string>
+): string[];
 export declare function crashDecision(opts: {
 	crashes: number;
 	current: string | null | undefined;

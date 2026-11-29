@@ -48,6 +48,9 @@ import {
 } from './bundles.mjs';
 import { downloadZipball, extractSeedModules, readSeed, writeModuleFiles } from './seed.mjs';
 
+// Öffentlich für die Setups der Modul-Repos (`import { dedupeModulePackages } from '<core>/scripts/supervisor/lib.mjs'`)
+export { dedupeModulePackages } from './module-packages.mjs';
+
 export const VERIFY_PREFIX = 'ATRIUM_VERIFY ';
 const COMPILE_PREFIX = 'ATRIUM_COMPILE ';
 const PLAN_RE = /^[A-Za-z0-9_-]{8,80}$/;
