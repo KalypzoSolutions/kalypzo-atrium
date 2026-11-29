@@ -629,8 +629,13 @@ export class Supervisor {
 				const line = out.split(/\r?\n/).find((l) => l.startsWith(COMPILE_PREFIX));
 				if (!line)
 					return ok({ ok: false, kind: 'build', message: 'Compiler lieferte kein Ergebnis' });
-				const r = JSON.parse(line.slice(COMPILE_PREFIX.length));
-				ok(r.ok ? { ok: true } : { ok: false, ...r.error });
+				// Kaputte Ergebniszeile darf den Supervisor nicht beenden (Throw im Event-Handler)
+				try {
+					const r = JSON.parse(line.slice(COMPILE_PREFIX.length));
+					ok(r.ok ? { ok: true } : { ok: false, ...r.error });
+				} catch (e) {
+					ok({ ok: false, kind: 'build', message: `Compiler-Ergebnis unlesbar: ${e.message}` });
+				}
 			});
 		});
 		if (!result.ok) {
@@ -698,12 +703,24 @@ export class Supervisor {
 			const timer = setTimeout(() => p.kill('SIGKILL'), 60_000);
 			p.stdout.on('data', (d) => (out += String(d)));
 			p.stderr.on('data', (d) => write(String(d).trimEnd()));
+			// Ohne diesen Handler bliebe das Promise bei einem Startfehler offen und die Build-Warteschlange hinge
+			p.on('error', (e) => {
+				clearTimeout(timer);
+				fail(e);
+			});
 			p.on('exit', () => {
 				clearTimeout(timer);
 				const line = out.split(/\r?\n/).find((l) => l.startsWith(VERIFY_PREFIX));
 				if (!line) return fail(new Error('Probelauf lieferte keinen Bericht'));
-				const report = JSON.parse(line.slice(VERIFY_PREFIX.length));
+				let report;
+				try {
+					report = JSON.parse(line.slice(VERIFY_PREFIX.length));
+				} catch (e) {
+					return fail(new Error(`Probelauf-Bericht unlesbar: ${e.message}`));
+				}
 				if (report.error) return fail(new Error(`Probelauf: ${report.error}`));
+				if (!Array.isArray(report.modules) || !Array.isArray(report.broken))
+					return fail(new Error('Probelauf-Bericht unvollständig'));
 				write(`Probelauf: ${report.modules.length} Module, ${report.broken.length} defekt`);
 				ok(report);
 			});
