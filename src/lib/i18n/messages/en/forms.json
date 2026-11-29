@@ -14,10 +14,6 @@
 		"consent": {
 			"label": "Consent",
 			"description": "Required checkbox with text and optional link"
-		},
-		"dates": {
-			"label": "Date poll",
-			"description": "Commitments per date, e.g. for outbound and return trip, optionally with a number"
 		}
 	},
 	"defaults": {
@@ -29,8 +25,7 @@
 		"infoText": "Info text",
 		"consentLabel": "Consent",
 		"consentText": "I agree.",
-		"option": "Option {n}",
-		"datesOption": "Available"
+		"option": "Option {n}"
 	},
 	"validation": {
 		"textRequired": "Please enter text",
@@ -58,9 +53,7 @@
 		"optionsMax": "Please choose at most {max}",
 		"required": "Required",
 		"invalid": "Invalid input",
-		"unknownField": "Unknown field",
-		"datesCountRequired": "Please fill in for every tick: {label}",
-		"datesCountRange": "Please enter a number from {min} to {max}"
+		"unknownField": "Unknown field"
 	},
 	"definition": {
 		"valueMissing": "Value missing",
@@ -77,10 +70,6 @@
 		"invalidUrl": "Please enter a valid http(s) address",
 		"maxFields": "At most {max} fields",
 		"idDuplicate": "Duplicate ID",
-		"keyDuplicate": "Duplicate key",
-		"minOneDate": "At least one date",
-		"maxDates": "At most {max} dates",
-		"dateDuplicate": "Duplicate date",
-		"invalidOptionValue": "Value may only contain letters, digits, _ and -"
+		"keyDuplicate": "Duplicate key"
 	}
 }

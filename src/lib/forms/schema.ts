@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import './field-types';
 import { t } from '$lib/i18n';
-import { DATES_OPTION_VALUE_RE } from './field-types/dates';
 import { msg } from './field-types/shared';
 import { getFieldType } from './registry';
 import type {
@@ -147,46 +146,6 @@ const fieldSchema = z.discriminatedUnion('type', [
 	}),
 	z.strictObject({
 		...baseShape,
-		type: z.literal('dates'),
-		dates: z
-			.array(
-				z.strictObject({
-					date: z.string().regex(ISO_DATE, msg('forms.definition.invalidDate')),
-					label: z
-						.string()
-						.max(100, msg('forms.definition.maxChars', { max: '100' }))
-						.optional()
-				})
-			)
-			.min(1, msg('forms.definition.minOneDate'))
-			.max(60, msg('forms.definition.maxDates', { max: '60' }))
-			.refine(
-				(ds) => new Set(ds.map((d) => d.date)).size === ds.length,
-				msg('forms.definition.dateDuplicate')
-			),
-		options: optionsSchema.refine(
-			(os) => os.every((o) => DATES_OPTION_VALUE_RE.test(o.value)),
-			msg('forms.definition.invalidOptionValue')
-		),
-		count: z
-			.strictObject({
-				label: z
-					.string()
-					.min(1, msg('forms.definition.labelMissing'))
-					.max(200, msg('forms.definition.maxChars', { max: '200' })),
-				short: z
-					.string()
-					.max(30, msg('forms.definition.maxChars', { max: '30' }))
-					.optional(),
-				min: z.number().int().min(0).max(9999).optional(),
-				max: z.number().int().min(0).max(9999).optional(),
-				required: z.boolean().optional()
-			})
-			.refine(minMax, { ...msg('forms.definition.minGreaterMax'), path: ['min'] })
-			.optional()
-	}),
-	z.strictObject({
-		...baseShape,
 		type: z.literal('consent'),
 		text: z.string().max(2000, msg('forms.definition.maxChars', { max: '2000' })),
 		href: z
@@ -290,7 +249,6 @@ export function emptyValues(def: FormDefinition): FormValues {
 				out[f.key] = false;
 				break;
 			case 'multiselect':
-			case 'dates':
 				out[f.key] = [];
 				break;
 			default:

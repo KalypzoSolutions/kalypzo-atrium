@@ -51,21 +51,7 @@
 		"key": "Technical key",
 		"keyHint": "Answers are stored under this name.",
 		"keyLocked": "It can no longer be changed.",
-		"keyError": "Key: {error}",
-		"dates": "Dates",
-		"dateSlot": "Date {n}",
-		"dateSlotLabel": "Note for date {n}",
-		"dateSlotLabelPlaceholder": "Note (optional), e.g. kick-off meeting",
-		"dateRemove": "Remove date {n}",
-		"addDate": "Add date",
-		"datesOptions": "Ticks per date",
-		"datesOptionsHint": "One tick “Available” is enough for simple commitments. Use several e.g. for outbound and return trip.",
-		"datesCount": "Ask for a number with every tick",
-		"datesCountLabel": "Question for the number",
-		"datesCountLabelPlaceholder": "e.g. How many people can you take along?",
-		"datesCountShort": "Short name next to the field",
-		"datesCountShortPlaceholder": "e.g. seats",
-		"datesCountRequired": "Number is required once the tick is set"
+		"keyError": "Key: {error}"
 	},
 	"builder": {
 		"movedTo": "“{label}” is now at position {pos} of {total}.",
@@ -107,8 +93,7 @@
 		"other": "Other …",
 		"otherLabel": "{label}: your own answer",
 		"otherPlaceholder": "Please specify",
-		"honeypot": "Website (please leave empty)",
-		"datesCount": "{date}, {option}: {label}"
+		"honeypot": "Website (please leave empty)"
 	},
 	"palette": {
 		"add": "Add field",

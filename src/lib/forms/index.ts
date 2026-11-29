@@ -1,15 +1,6 @@
 import './field-types';
 
 export {
-	DATES_OPTION_VALUE_RE,
-	type DatesEntry,
-	dateSlotLabel,
-	formatDatesEntry,
-	formatDatesValue,
-	parseDatesEntry
-} from './field-types/dates';
-
-export {
 	type FieldTypeSpec,
 	getFieldType,
 	hasFieldType,

@@ -15,7 +15,6 @@
 	import { Switch } from '$lib/components/ui/switch';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import {
-		type DateSlot,
 		type FieldDefinition,
 		type FieldOption,
 		type FieldType,
@@ -26,7 +25,6 @@
 		slugKey
 	} from '$lib/forms';
 	import { t } from '$lib/i18n';
-	import { addDays, todayBerlin } from '$lib/sdk/dates';
 
 	let {
 		field = $bindable(),
@@ -121,9 +119,6 @@
 	}
 
 	// --- Optionen ---------------------------------------------------------------------------
-	type WithOptions = Extract<FieldDefinition, { options: FieldOption[] }>;
-	const hasOptions = (f: FieldDefinition): f is WithOptions =>
-		f.type === 'select' || f.type === 'multiselect' || f.type === 'dates';
 	function deriveValue(label: string): string {
 		return slugKey(label) || '';
 	}
@@ -135,10 +130,10 @@
 		return `${b}_${n}`;
 	}
 	function setOptions(options: FieldOption[]) {
-		if (hasOptions(field)) field.options = options;
+		if (field.type === 'select' || field.type === 'multiselect') field.options = options;
 	}
 	function editLabel(i: number, label: string) {
-		if (!hasOptions(field)) return;
+		if (field.type !== 'select' && field.type !== 'multiselect') return;
 		const cur = field.options[i];
 		if (!cur) return;
 		const auto = cur.value === '' || cur.value === deriveValue(cur.label);
@@ -147,22 +142,22 @@
 		setOptions(field.options.map((o, j) => (j === i ? { label, value } : o)));
 	}
 	function editValue(i: number, value: string) {
-		if (!hasOptions(field)) return;
+		if (field.type !== 'select' && field.type !== 'multiselect') return;
 		setOptions(field.options.map((o, j) => (j === i ? { ...o, value } : o)));
 	}
 	function addOption() {
-		if (!hasOptions(field)) return;
+		if (field.type !== 'select' && field.type !== 'multiselect') return;
 		if (field.options.length >= MAX_OPTIONS) return;
 		const taken = field.options.map((o) => o.value);
 		const n = field.options.length + 1;
 		setOptions([...field.options, { label: '', value: uniqueValue(`option_${n}`, taken) }]);
 	}
 	function removeOption(i: number) {
-		if (!hasOptions(field)) return;
+		if (field.type !== 'select' && field.type !== 'multiselect') return;
 		setOptions(field.options.filter((_, j) => j !== i));
 	}
 	function moveOption(i: number, d: -1 | 1) {
-		if (!hasOptions(field)) return;
+		if (field.type !== 'select' && field.type !== 'multiselect') return;
 		const j = i + d;
 		if (j < 0 || j >= field.options.length) return;
 		const next = [...field.options];
@@ -174,7 +169,7 @@
 		setOptions(next);
 	}
 	function addBulk() {
-		if (!hasOptions(field)) return;
+		if (field.type !== 'select' && field.type !== 'multiselect') return;
 		const next = [...field.options];
 		const taken = next.map((o) => o.value);
 		for (const line of bulk.split(/\r?\n/)) {
@@ -189,35 +184,6 @@
 		bulk = '';
 	}
 
-	// --- Termine (Terminabfrage) -------------------------------------------------------------
-	const MAX_DATES = 60;
-	function setDates(dates: DateSlot[]) {
-		if (field.type === 'dates') field.dates = dates;
-	}
-	function addDate() {
-		if (field.type !== 'dates' || field.dates.length >= MAX_DATES) return;
-		const last = field.dates.at(-1)?.date;
-		let date = last ? addDays(last, 1) : todayBerlin();
-		while (field.dates.some((d) => d.date === date)) date = addDays(date, 1);
-		setDates([...field.dates, { date }]);
-	}
-	function editDate(i: number, p: Partial<DateSlot>) {
-		if (field.type !== 'dates') return;
-		setDates(
-			field.dates.map((d, j) => {
-				if (j !== i) return d;
-				const next = { ...d, ...p };
-				if (!next.label) delete next.label;
-				return next;
-			})
-		);
-	}
-	function patchCount(p: Record<string, unknown> | null) {
-		if (field.type !== 'dates') return;
-		if (p === null) delete field.count;
-		else field.count = { label: '', ...field.count, ...p };
-	}
-
 	function patch(p: Record<string, unknown>) {
 		Object.assign(field, p);
 	}
@@ -225,10 +191,6 @@
 		if (raw.trim() === '') return undefined;
 		const n = Number(raw.replace(',', '.'));
 		return Number.isFinite(n) ? n : undefined;
-	}
-	function intOrUndef(raw: string): number | undefined {
-		const n = numOrUndef(raw);
-		return n === undefined ? undefined : Math.max(0, Math.min(9999, Math.trunc(n)));
 	}
 	const strOrUndef = (v: string) => (v.trim() === '' ? undefined : v);
 
@@ -434,68 +396,9 @@
 				/>
 			</div>
 		</div>
-	{:else if field.type === 'select' || field.type === 'multiselect' || field.type === 'dates'}
-		{#if field.type === 'dates'}
-			<fieldset class="space-y-2" {disabled}>
-				<legend class={rowLabel}>{t('form-builder.editor.dates')}</legend>
-				<ul class="space-y-2">
-					{#each field.dates as d, i (i)}
-						<li class="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-							<Input
-								type="date"
-								aria-label={t('form-builder.editor.dateSlot', { n: i + 1 })}
-								value={d.date}
-								oninput={(e) => {
-									if (e.currentTarget.value) editDate(i, { date: e.currentTarget.value });
-								}}
-								{disabled}
-								class="h-10 w-44 shrink-0 md:h-8"
-							/>
-							<Input
-								aria-label={t('form-builder.editor.dateSlotLabel', { n: i + 1 })}
-								placeholder={t('form-builder.editor.dateSlotLabelPlaceholder')}
-								autocomplete="off"
-								maxlength={100}
-								value={d.label ?? ''}
-								oninput={(e) => editDate(i, { label: e.currentTarget.value })}
-								{disabled}
-								class="h-10 min-w-0 flex-1 basis-40 md:h-8"
-							/>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon"
-								class={iconBtn}
-								aria-label={t('form-builder.editor.dateRemove', { n: i + 1 })}
-								disabled={disabled || field.dates.length <= 1}
-								onclick={() => {
-									if (field.type === 'dates') setDates(field.dates.filter((_, j) => j !== i));
-								}}
-								><Minus /></Button
-							>
-						</li>
-					{/each}
-				</ul>
-				<Button
-					type="button"
-					variant="outline"
-					size="sm"
-					class="gap-1.5"
-					disabled={disabled || field.dates.length >= MAX_DATES}
-					onclick={addDate}
-					><Plus />{t('form-builder.editor.addDate')}</Button
-				>
-			</fieldset>
-		{/if}
+	{:else if field.type === 'select' || field.type === 'multiselect'}
 		<fieldset class="space-y-2" {disabled}>
-			<legend class={rowLabel}
-				>{field.type === 'dates'
-					? t('form-builder.editor.datesOptions')
-					: t('form-builder.editor.options')}</legend
-			>
-			{#if field.type === 'dates'}
-				<p class="text-xs text-muted-foreground">{t('form-builder.editor.datesOptionsHint')}</p>
-			{/if}
+			<legend class={rowLabel}>{t('form-builder.editor.options')}</legend>
 			{#if field.options.length === 0}
 				<p class="text-xs text-muted-foreground">
 					{t('form-builder.editor.noOptions')}
@@ -600,94 +503,6 @@
 					{disabled}
 				/>
 				<label for="{uid}-other" class="text-sm">{t('form-builder.editor.allowOther')}</label>
-			</div>
-		{:else if field.type === 'dates'}
-			<div class="space-y-3 rounded-lg border p-3">
-				<div class="flex min-h-9 items-center gap-2">
-					<Switch
-						id="{uid}-count"
-						checked={field.count !== undefined}
-						onCheckedChange={(c) => patchCount(c ? { required: true, min: 1 } : null)}
-						{disabled}
-					/>
-					<label for="{uid}-count" class="text-sm">{t('form-builder.editor.datesCount')}</label>
-				</div>
-				{#if field.count}
-					<div class="space-y-1.5">
-						<label for="{uid}-count-label" class={rowLabel}
-							>{t('form-builder.editor.datesCountLabel')}</label
-						>
-						<Input
-							id="{uid}-count-label"
-							autocomplete="off"
-							maxlength={200}
-							placeholder={t('form-builder.editor.datesCountLabelPlaceholder')}
-							value={field.count.label}
-							oninput={(e) => patchCount({ label: e.currentTarget.value })}
-							{disabled}
-							aria-invalid={field.count.label.trim() === '' ? true : undefined}
-							class="h-10 md:h-8"
-						/>
-					</div>
-					<div class="grid gap-3 sm:grid-cols-3">
-						<div class="space-y-1.5">
-							<label for="{uid}-count-short" class={rowLabel}
-								>{t('form-builder.editor.datesCountShort')}</label
-							>
-							<Input
-								id="{uid}-count-short"
-								autocomplete="off"
-								maxlength={30}
-								placeholder={t('form-builder.editor.datesCountShortPlaceholder')}
-								value={field.count.short ?? ''}
-								oninput={(e) => patchCount({ short: strOrUndef(e.currentTarget.value) })}
-								{disabled}
-								class="h-10 md:h-8"
-							/>
-						</div>
-						<div class="space-y-1.5">
-							<label for="{uid}-count-min" class={rowLabel}>{t('form-builder.editor.min')}</label>
-							<Input
-								id="{uid}-count-min"
-								type="number"
-								inputmode="numeric"
-								min={0}
-								step={1}
-								autocomplete="off"
-								value={field.count.min ?? ''}
-								oninput={(e) => patchCount({ min: intOrUndef(e.currentTarget.value) })}
-								{disabled}
-								class="h-10 md:h-8"
-							/>
-						</div>
-						<div class="space-y-1.5">
-							<label for="{uid}-count-max" class={rowLabel}>{t('form-builder.editor.max')}</label>
-							<Input
-								id="{uid}-count-max"
-								type="number"
-								inputmode="numeric"
-								min={0}
-								step={1}
-								autocomplete="off"
-								value={field.count.max ?? ''}
-								oninput={(e) => patchCount({ max: intOrUndef(e.currentTarget.value) })}
-								{disabled}
-								class="h-10 md:h-8"
-							/>
-						</div>
-					</div>
-					<div class="flex min-h-9 items-center gap-2">
-						<Switch
-							id="{uid}-count-required"
-							checked={field.count.required === true}
-							onCheckedChange={(c) => patchCount({ required: c })}
-							{disabled}
-						/>
-						<label for="{uid}-count-required" class="text-sm"
-							>{t('form-builder.editor.datesCountRequired')}</label
-						>
-					</div>
-				{/if}
 			</div>
 		{:else}
 			<div class="grid gap-3 sm:grid-cols-2">

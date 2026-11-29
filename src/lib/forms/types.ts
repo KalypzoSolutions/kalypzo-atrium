@@ -15,8 +15,7 @@ export const FIELD_TYPES = [
 	'boolean',
 	'info',
 	'section',
-	'consent',
-	'dates'
+	'consent'
 ] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 
@@ -111,34 +110,6 @@ export interface ConsentField extends BaseField {
 	linkLabel?: string;
 }
 
-/** Ein Termin einer Terminabfrage */
-export interface DateSlot {
-	/** ISO-Datum JJJJ-MM-TT */
-	date: string;
-	/** Zusatz, z. B. „Vortreffen“ */
-	label?: string;
-}
-/** Nachfrage als Zahl zu jedem gesetzten Häkchen einer Terminabfrage (z. B. „Plätze“) */
-export interface DatesCount {
-	label: string;
-	/** Kurzname neben dem Zahlenfeld */
-	short?: string;
-	min?: number;
-	max?: number;
-	/** Zahl ist Pflicht, sobald das Häkchen gesetzt ist */
-	required?: boolean;
-}
-/**
- * Terminabfrage: je Termin ein Häkchen je Option (z. B. Hin-/Rückfahrt), optional mit Zahl.
- * Wert: `string[]` mit `Datum:Option` bzw. `Datum:Option=Zahl`.
- */
-export interface DatesField extends BaseField {
-	type: 'dates';
-	dates: DateSlot[];
-	options: FieldOption[];
-	count?: DatesCount;
-}
-
 export type FieldDefinition =
 	| TextField
 	| TextareaField
@@ -151,8 +122,7 @@ export type FieldDefinition =
 	| BooleanField
 	| InfoField
 	| SectionField
-	| ConsentField
-	| DatesField;
+	| ConsentField;
 
 export interface FormDefinition {
 	version: 1;

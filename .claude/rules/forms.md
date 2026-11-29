@@ -18,7 +18,7 @@ src/lib/forms/                    framework-neutral, KEINE Modul- oder Server-Im
   registry.ts                     Feldtypen-Registry: registerFieldType({ type, label, icon, create(), schema(field) })
   schema.ts                       buildFormSchema(def) → Zod-Schema; validateValues(def, values) → { ok, values, errors }
   conditions.ts                   (optional) showIf-Auswertung
-  field-types/*.ts                text, textarea, number, email, phone, date, select, multiselect, boolean, info, section, consent, dates
+  field-types/*.ts                text, textarea, number, email, phone, date, select, multiselect, boolean, info, section, consent
 src/lib/components/forms/         UI auf Basis der Core-Bausteine
   FormRenderer.svelte             rendert eine FormDefinition (Eingabe + Fehler) – für Vorschau UND öffentliche Seite
   FormBuilder.svelte              Editor: Felder hinzufügen/sortieren/bearbeiten/löschen, Vorschau-Umschalter
@@ -37,7 +37,6 @@ interface BaseField { id: string; key: string; type: string; label: string; help
                       health?: boolean /* Antwort = Gesundheitsdaten (Host speichert geschützt), Schalter im FieldEditor */ }
 // Typen: text{maxLength} · textarea{maxLength} · number{min,max,step} · email · phone · date{min,max}
 //        select{options} · multiselect{options,min,max} · boolean · info{text, format?: 'html'} · section{label, text?} · consent{text,required}
-//        dates{dates:[{date,label?}], options, count?:{label,short?,min?,max?,required?}} – Wert string[] `Datum:Option[=Zahl]`
 // `key` ist stabil (snake/camel, eindeutig) – Antworten werden unter `key` gespeichert, nicht unter `id`.
 ```
 - Antworten: `Record<key, string | number | boolean | string[] | null>`.
