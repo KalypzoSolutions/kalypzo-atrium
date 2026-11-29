@@ -399,7 +399,7 @@
   **Phase 4 (2026-11-01)**: Tests aufgeteilt – Fixture-Module `tests/fixtures/modules/fx-{people,board,consumer}` (+ `fixture-modules.test.ts`,
   E2E `fixture-module.spec.ts`), 211 Modultests nach `modules/<id>/tests/…` bzw. `modules/_integration/tests/…` (Backup-Helfer nach
   `modules/_integration/helpers/`), E2E nach `modules/<id>/e2e` bzw. `_integration/e2e`, Importe auf `$testing` (`tests/sdk/core.ts` erzeugt,
-  `$testing/e2e`). `bun run test:core` (Core ohne Fachmodule) grün; CI-Schritte „Core ohne Fachmodule“. Offen: Core-Funktionen Backup/Reset/Suche/
+  `$testing/e2e`). `bun run test` (Core ohne Fachmodule) grün; CI-Schritte „Core ohne Fachmodule“. Offen: Core-Funktionen Backup/Reset/Suche/
   Datenschutz werden mit echten Daten nur in `_integration` geprüft; `website-*`/`messages-trial`-Tests importieren aus `website/` (eigenes Repo
   geplant); `profile-extra` importiert eine Core-Route relativ.
   **Phase 5 (2026-11-01)**: Installer-Backend und Panel – `/admin/modules/install` (GitHub-Link oder ZIP → Module auswählen → Vorschau mit

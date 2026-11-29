@@ -21,6 +21,7 @@ import type { RequestContext } from '$lib/sdk/types';
 import { version as APP_VERSION } from '../../../../../package.json';
 import { auditFromContext } from '../audit/service';
 import { getAuth } from '../auth';
+import { sha256 } from '../crypto';
 import { getDb, type Tx } from '../database/client';
 import { type Row, rowsOf } from '../database/rows';
 import { env } from '../env';
@@ -86,7 +87,6 @@ interface DownloadEntry {
 }
 
 const downloads = new Map<string, DownloadEntry>();
-const hashToken = (t: string) => createHash('sha256').update(t).digest('hex');
 
 function sweepDownloads(): void {
 	const now = clock();
@@ -546,7 +546,7 @@ async function registerDownload(
 	const { path, fileName, summary } = built;
 	sweepDownloads();
 	const downloadId = randomBytes(24).toString('base64url');
-	downloads.set(hashToken(downloadId), {
+	downloads.set(sha256(downloadId), {
 		userId,
 		path,
 		fileName,
@@ -577,7 +577,7 @@ export async function takeBackupDownload(
 ): Promise<{ path: string; fileName: string; size: number; done(): Promise<void> }> {
 	const userId = await requireBackupUser(ctx);
 	sweepDownloads();
-	const key = typeof downloadId === 'string' ? hashToken(downloadId) : '';
+	const key = typeof downloadId === 'string' ? sha256(downloadId) : '';
 	const entry = downloads.get(key);
 	if (!entry || entry.userId !== userId) {
 		throw errors.notFound(t('backup.export.downloadNotFound'));

@@ -8,11 +8,12 @@
  *    (`consumeQrLogin`, einmalig) – die Sitzung legt das Better-Auth-Plugin `qr-login-plugin.ts` an.
  * Wer nur den QR-Code abfotografiert, kann sich damit nicht anmelden (das Geheimnis fehlt).
  */
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { and, eq, lt, sql } from 'drizzle-orm';
 import { t } from '$lib/i18n';
 import type { RequestContext } from '$lib/sdk/types';
 import { logAudit } from '../audit/service';
+import { sha256 } from '../crypto';
 import { getDb, schema } from '../database/client';
 import { errors } from '../errors';
 import { hit } from '../rate-limit';
@@ -31,7 +32,6 @@ export type QrLoginStatus = 'pending' | 'scanned' | 'approved' | 'denied' | 'con
 const TOKEN_RE = /^[A-Za-z0-9_-]{20,64}$/;
 const ID_RE = /^[0-9a-f-]{36}$/;
 
-const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
 const random = (bytes: number) => randomBytes(bytes).toString('base64url');
 
 function sameHash(a: string, b: string): boolean {

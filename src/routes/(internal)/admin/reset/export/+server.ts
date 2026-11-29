@@ -1,12 +1,11 @@
 import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
-import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { BACKUP_FILE_EXT, BACKUP_MIN_PASSWORD } from '$lib/backup/contract';
 import { t } from '$lib/i18n';
-import { safeFileName as cleanFileName } from '$lib/sdk/file-names';
 import { isCoreError } from '$lib/server/core/errors';
 import { exportResetData } from '$lib/server/core/system/reset';
+import { coreMessage, problem, safeFileName } from '../../backup/http.server';
 import type { RequestHandler } from './$types';
 
 /**
@@ -34,31 +33,6 @@ const bodySchema = z
 			.optional()
 	})
 	.strict();
-
-function problem(status: number, message: string, details: unknown = null) {
-	return json({ message, details }, { status, headers: { 'cache-control': 'no-store' } });
-}
-
-/** Bei Validierungsfehlern die Feldmeldungen (z. B. „Passwort ist nicht korrekt“) statt des Sammeltexts. */
-function coreMessage(e: { message: string; details?: unknown }): string {
-	if (Array.isArray(e.details)) {
-		const msgs = e.details
-			.map((d) => (d && typeof d === 'object' ? (d as { message?: unknown }).message : null))
-			.filter((m): m is string => typeof m === 'string' && m.length > 0);
-		if (msgs.length) return msgs.join('; ');
-	}
-	return e.message;
-}
-
-/** Dateiname für content-disposition: nur sichere ASCII-Zeichen. */
-function safeFileName(name: string): string {
-	const cleaned = cleanFileName(name, {
-		replacement: '-',
-		maxLength: 200,
-		fallback: 'atrium-reset'
-	});
-	return cleaned + (cleaned.endsWith(BACKUP_FILE_EXT) ? '' : BACKUP_FILE_EXT);
-}
 
 export const POST: RequestHandler = async ({ request, locals, url }) => {
 	if (!locals.user) return problem(401, t('admin-reset.server.unauthenticated'));
@@ -104,7 +78,7 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 			status: 200,
 			headers: {
 				'content-type': 'application/octet-stream',
-				'content-disposition': `attachment; filename="${safeFileName(exp.fileName)}"`,
+				'content-disposition': `attachment; filename="${safeFileName(exp.fileName, BACKUP_FILE_EXT)}"`,
 				'content-length': String(exp.size),
 				'cache-control': 'no-store',
 				'x-content-type-options': 'nosniff'

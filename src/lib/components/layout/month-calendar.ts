@@ -6,7 +6,9 @@
 
 import { parseHex, readableOn, relativeLuminance } from '$lib/components/ui/color-picker/contrast';
 import { getLocale, intlLocale, t } from '$lib/i18n';
-import { todayBerlin } from '$lib/sdk/dates';
+import { addDays, todayBerlin } from '$lib/sdk/dates';
+
+export { addDays };
 
 export interface CalendarItem {
 	id: string;
@@ -99,13 +101,6 @@ export function localToday(now?: Date): string {
 
 export function monthOf(date: string): string {
 	return date.slice(0, 7);
-}
-
-export function addDays(date: string, days: number): string {
-	const d = toUtc(date);
-	if (!d) return date;
-	d.setUTCDate(d.getUTCDate() + days);
-	return isoOf(d);
 }
 
 export function shiftMonth(month: string, delta: number): string {

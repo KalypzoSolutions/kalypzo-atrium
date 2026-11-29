@@ -32,6 +32,7 @@ import {
 } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { moduleIds } from '../../tools/modules-dir.js';
 import {
 	ACTIVE_FILE,
 	FAILURES_FILE,
@@ -78,15 +79,6 @@ export function contentHashOfDir(dir) {
 		h.update(data);
 	}
 	return `sha256-${h.digest('hex')}`;
-}
-
-/** Modulordner (mit `module.ts`) in `dir` */
-export function moduleFolders(dir) {
-	if (!existsSync(dir)) return [];
-	return readdirSync(dir, { withFileTypes: true })
-		.filter((e) => e.isDirectory() && existsSync(join(dir, e.name, 'module.ts')))
-		.map((e) => e.name)
-		.sort();
 }
 
 function readJson(file, fallback = null) {
@@ -386,7 +378,7 @@ export class Supervisor {
 			modules: {},
 			remove: []
 		};
-		for (const id of moduleFolders(modulesDir)) {
+		for (const id of moduleIds(modulesDir)) {
 			const entry = lock.modules?.[id];
 			if (!entry || entry.sourceType === 'builtin') continue;
 			cpSync(join(modulesDir, id), join(root, 'modules', id), {
@@ -650,7 +642,6 @@ export class Supervisor {
 		this.status({
 			state: status,
 			planId,
-			generation: null,
 			running: this.runningLabel(),
 			step: null,
 			message,
@@ -661,7 +652,6 @@ export class Supervisor {
 			writeJsonAtomic(join(this.dataDir, 'results', `${planId}.json`), {
 				planId,
 				status,
-				generation: null,
 				message,
 				finishedAt
 			});
