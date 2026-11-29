@@ -4,7 +4,15 @@
  * Modus `off`/`copy`, veränderte angewendete Migration, erlaubte Quellen, Verlauf.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { RequestContext } from '$lib/sdk/types';
@@ -14,7 +22,8 @@ import {
 	inspectSource,
 	listInstallEvents,
 	previewInstall,
-	resetInstallSessionsForTests
+	resetInstallSessionsForTests,
+	writeModule
 } from '$lib/server/core/modules/install/service';
 import {
 	adminContext,
@@ -223,6 +232,39 @@ describe('Ausführen', () => {
 		).rejects.toMatchObject({ code: 'unavailable' });
 	});
 
+	it('Supervisor nicht erreichbar: Verlauf „fehlgeschlagen“, kein halber Auftrag im Staging', async () => {
+		const data = mkdtempSync(join(tmpdir(), 'atrium-reqfail-'));
+		const originalSend = process.send;
+		process.env.ATRIUM_MODULE_INSTALL = 'supervisor';
+		process.env.ATRIUM_SUPERVISOR = '1';
+		process.env.ATRIUM_DATA_DIR = data;
+		process.send = (() => {
+			throw new Error('IPC-Kanal geschlossen');
+		}) as typeof process.send;
+		resetEnvForTests();
+		try {
+			const src = await inspectSource(admin, { url: `${OWNER}/${REPO}` });
+			const preview = await previewInstall(admin, {
+				sourceToken: src.token,
+				selected: ['fx-people']
+			});
+			await expect(confirmInstall(admin, { token: preview.token, password: PW })).rejects.toThrow(
+				'IPC-Kanal geschlossen'
+			);
+			const events = await listInstallEvents(admin);
+			expect(events.filter((e) => e.status === 'requested')).toEqual([]);
+			expect(events.some((e) => e.moduleId === 'fx-people' && e.status === 'failed')).toBe(true);
+			expect(readdirSync(join(data, 'staging'))).toEqual([]);
+		} finally {
+			process.send = originalSend;
+			for (const k of ['ATRIUM_MODULE_INSTALL', 'ATRIUM_SUPERVISOR', 'ATRIUM_DATA_DIR']) {
+				delete process.env[k];
+			}
+			resetEnvForTests();
+			rmSync(data, { recursive: true, force: true });
+		}
+	});
+
 	it('Modus „copy“: Dateien ins Modulverzeichnis, Wunschzustand, Verlauf und Audit', async () => {
 		process.env.ATRIUM_MODULE_INSTALL = 'copy';
 		process.env.ATRIUM_MODULES_DIR = target;
@@ -312,6 +354,33 @@ describe('Sperren', () => {
 			await expect(inspectSource(admin, { url: `${OWNER}/${REPO}` })).resolves.toBeTruthy();
 		} finally {
 			await setSetting(admin, 'core.modules.allowedSources', '');
+		}
+	});
+});
+
+describe('Modul schreiben (Modus „copy“)', () => {
+	it('ein Fehler mitten im Schreiben lässt die bisherige Version stehen', async () => {
+		const dir = mkdtempSync(join(tmpdir(), 'atrium-write-'));
+		process.env.ATRIUM_MODULES_DIR = dir;
+		try {
+			mkdirSync(join(dir, 'fx-old'));
+			writeFileSync(join(dir, 'fx-old', 'module.ts'), 'alt');
+			const enc = (v: string) => new TextEncoder().encode(v);
+			// zweiter Pfad ist ungültig → Abbruch, nachdem die erste Datei schon geschrieben ist
+			const broken = new Map([
+				['module.ts', enc('neu')],
+				['../ausbruch.ts', enc('x')]
+			]);
+			await expect(writeModule('fx-old', broken)).rejects.toMatchObject({ status: 400 });
+			expect(readFileSync(join(dir, 'fx-old', 'module.ts'), 'utf8')).toBe('alt');
+			expect(readdirSync(dir)).toEqual(['fx-old']);
+
+			await writeModule('fx-old', new Map([['module.ts', enc('neu')]]));
+			expect(readFileSync(join(dir, 'fx-old', 'module.ts'), 'utf8')).toBe('neu');
+			expect(readdirSync(dir)).toEqual(['fx-old']);
+		} finally {
+			delete process.env.ATRIUM_MODULES_DIR;
+			rmSync(dir, { recursive: true, force: true });
 		}
 	});
 });

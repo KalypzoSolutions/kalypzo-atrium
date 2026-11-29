@@ -19,11 +19,14 @@ export function modulesDir() {
 	return dir.replace(/\\/g, '/');
 }
 
-/** Modul-IDs im Verzeichnis: Unterordner mit `module.ts`, sortiert. */
+/** Modul-IDs im Verzeichnis: Unterordner mit `module.ts`, sortiert; versteckte (`.x.tmp-…` beim Installieren) nie. */
 export function moduleIds(dir = modulesDir()) {
 	if (!existsSync(dir)) return [];
 	return readdirSync(dir, { withFileTypes: true })
-		.filter((e) => e.isDirectory() && existsSync(join(dir, e.name, 'module.ts')))
+		.filter(
+			(e) =>
+				e.isDirectory() && !e.name.startsWith('.') && existsSync(join(dir, e.name, 'module.ts'))
+		)
 		.map((e) => e.name)
 		.sort();
 }

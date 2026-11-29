@@ -4,7 +4,11 @@
  */
 import { describe, expect, it } from 'bun:test';
 import { zipSync } from 'fflate';
-import { contentHash, readModuleArchive } from '$lib/server/core/modules/install/archive';
+import {
+	assertModuleFiles,
+	contentHash,
+	readModuleArchive
+} from '$lib/server/core/modules/install/archive';
 import { discoverModules } from '$lib/server/core/modules/install/discover';
 import { type Candidate, resolvePlan } from '$lib/server/core/modules/install/resolve';
 import { parseInstallInput } from '$lib/server/core/modules/install/service';
@@ -45,8 +49,10 @@ describe('readModuleArchive', () => {
 		expect([...files.keys()].sort()).toEqual(['x/a.ts', 'y/b.ts']);
 	});
 
-	it('lehnt Symlinks ab', () => {
-		expectArchiveError(makeSymlinkZip(), /Symlinks/);
+	it('entpackt keine Symlinks; im Modul werden sie abgelehnt', () => {
+		const files = readModuleArchive(makeSymlinkZip());
+		expect([...files.keys()]).toEqual(['module.ts']);
+		expect(() => assertModuleFiles(files, '')).toThrow(/Symlinks/);
 	});
 
 	it('lehnt Pfad-Ausbrüche, absolute Pfade und Backslashes ab', () => {
@@ -68,8 +74,31 @@ describe('readModuleArchive', () => {
 			})
 		);
 		expect([...files.keys()]).toEqual(['mods/a/module.ts']);
-		expectArchiveError(makeZip({ 'tool.exe': 'MZ' }), /Dateityp/);
-		expectArchiveError(makeZip({ 'run.sh': 'rm -rf /' }), /Dateityp/);
+		expect(() => assertModuleFiles(readModuleArchive(makeZip({ 'tool.exe': 'MZ' })), '')).toThrow(
+			/Dateityp/
+		);
+		expect(() =>
+			assertModuleFiles(readModuleArchive(makeZip({ 'run.sh': 'rm -rf /' })), '')
+		).toThrow(/Dateityp/);
+	});
+
+	it('Dateiart-Regeln gelten nur im Modulordner, nicht im ganzen Repository', () => {
+		const files = readModuleArchive(
+			makeZip({
+				'bun.lock': '{}',
+				Dockerfile: 'FROM x',
+				'modules/aa/atrium-module.json': pkg('aa'),
+				'modules/aa/module.ts': 'export default {};',
+				'modules/bb/atrium-module.json': pkg('bb'),
+				'modules/bb/module.ts': 'export default {};',
+				'modules/bb/run.sh': 'rm -rf /'
+			})
+		);
+		const repo = discoverModules(files);
+		expect(repo.modules.map((m) => m.id)).toEqual(['aa']);
+		expect(repo.problems).toEqual([
+			{ dir: 'modules/bb', reason: expect.stringMatching(/Dateityp.*run\.sh/) }
+		]);
 	});
 
 	it('lehnt Kollisionen nach Groß/Klein ab', () => {

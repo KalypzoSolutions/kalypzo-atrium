@@ -87,15 +87,28 @@ function checkPath(raw: string): string | null | typeof SKIP {
 	return isDir ? null : parts.join('/');
 }
 
-function checkExtension(path: string): void {
+function allowedType(path: string): boolean {
 	const name = path.slice(path.lastIndexOf('/') + 1);
 	const dot = name.lastIndexOf('.');
-	if (dot <= 0) {
-		if (!ALLOWED_PLAIN.has(name)) throw fail(t('install.archive.typeNotAllowed', { path }));
-		return;
+	if (dot <= 0) return ALLOWED_PLAIN.has(name);
+	return ALLOWED_EXTENSIONS.has(name.slice(dot + 1).toLowerCase());
+}
+
+/** Symlinks/Sonderdateien je gelesenem Archiv: nie entpackt, nur für {@link assertModuleFiles} gemerkt */
+const specialEntries = new WeakMap<ArchiveFiles, string[]>();
+
+/**
+ * Dateiart-Regeln für die Dateien **eines Moduls** (`prefix` = Modulordner mit `/`, leer = Wurzel). Sie gelten nicht
+ * für das ganze Repository: ein `bun.lock`, `Dockerfile` oder Symlink außerhalb des Moduls blockiert nichts.
+ */
+export function assertModuleFiles(files: ArchiveFiles, prefix: string): void {
+	const special = specialEntries.get(files)?.find((p) => p.startsWith(prefix));
+	if (special) throw new Error(t('install.archive.symlink', { path: special.slice(0, 120) }));
+	for (const path of files.keys()) {
+		if (path.startsWith(prefix) && !allowedType(path)) {
+			throw new Error(t('install.archive.typeNotAllowed', { path }));
+		}
 	}
-	const ext = name.slice(dot + 1).toLowerCase();
-	if (!ALLOWED_EXTENSIONS.has(ext)) throw fail(t('install.archive.typeNotAllowed', { path }));
 }
 
 /**
@@ -124,6 +137,7 @@ export function readModuleArchive(zip: Uint8Array): ArchiveFiles {
 
 	const decoder = new TextDecoder('utf-8', { fatal: true });
 	const raw: { path: string; data: Uint8Array }[] = [];
+	const special: string[] = [];
 	const seen = new Set<string>();
 	let total = 0;
 	let p = cdOffset;
@@ -148,14 +162,15 @@ export function readModuleArchive(zip: Uint8Array): ArchiveFiles {
 		p += 46 + nameLen + extraLen + commentLen;
 
 		const path = checkPath(name);
-		// Unix-Dateiart (obere 16 Bit bei „made by“ Unix = 3): nur reguläre Dateien und Ordner
+		if (path === null || path === SKIP) continue;
+		// Unix-Dateiart (obere 16 Bit bei „made by“ Unix = 3): nur reguläre Dateien entpacken
 		if (madeBy === 3) {
 			const type = (external >>> 16) & 0o170000;
 			if (type !== 0 && type !== 0o100000 && type !== 0o040000) {
-				throw fail(t('install.archive.symlink', { path: name.slice(0, 120) }));
+				special.push(path);
+				continue;
 			}
 		}
-		if (path === null || path === SKIP) continue;
 		if (flags & 0x1) throw fail(t('install.archive.encrypted'));
 		if (method !== 0 && method !== 8) throw fail(t('install.archive.compression', { path }));
 		if (size > ARCHIVE_LIMITS.maxFileBytes) throw fail(t('install.archive.fileTooLarge', { path }));
@@ -167,7 +182,6 @@ export function readModuleArchive(zip: Uint8Array): ArchiveFiles {
 		const key = path.toLowerCase();
 		if (seen.has(key)) throw fail(t('install.archive.duplicate', { path }));
 		seen.add(key);
-		checkExtension(path);
 
 		// Lokaler Kopf: Name muss übereinstimmen, Daten dahinter
 		if (u32(zip, localOffset) !== 0x04034b50) throw fail(t('install.archive.corrupt'));
@@ -194,10 +208,13 @@ export function readModuleArchive(zip: Uint8Array): ArchiveFiles {
 	}
 
 	// Gemeinsamen Oberordner entfernen (GitHub-zipball)
-	const tops = new Set(raw.map((f) => f.path.split('/')[0]));
-	const strip = tops.size === 1 && raw.every((f) => f.path.includes('/'));
+	const all = [...raw.map((f) => f.path), ...special];
+	const tops = new Set(all.map((p) => p.split('/')[0]));
+	const strip = tops.size === 1 && all.every((p) => p.includes('/'));
+	const cut = (p: string) => (strip ? p.slice(p.indexOf('/') + 1) : p);
 	const out: ArchiveFiles = new Map();
-	for (const f of raw) out.set(strip ? f.path.slice(f.path.indexOf('/') + 1) : f.path, f.data);
+	for (const f of raw) out.set(cut(f.path), f.data);
+	specialEntries.set(out, special.map(cut));
 	return out;
 }
 

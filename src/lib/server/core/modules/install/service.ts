@@ -8,9 +8,9 @@
  * vollen Rechten im Server – keine Sandbox.
  */
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve, sep } from 'node:path';
-import { desc } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import { localized, t } from '$lib/i18n';
 import type { RequestContext } from '$lib/sdk/types';
 import { auditFromContext } from '../../audit/service';
@@ -420,18 +420,28 @@ export interface InstallResult {
 	planId: string | null;
 }
 
-async function writeModule(id: string, files: ArchiveFiles): Promise<void> {
+/** Exportiert nur für Tests */
+export async function writeModule(id: string, files: ArchiveFiles): Promise<void> {
 	const root = runtimeModulesDir();
 	const dir = resolve(root, id);
 	if (!dir.startsWith(resolve(root) + sep))
 		throw errors.badRequest(t('install.service.invalidModuleDir'));
-	await rm(dir, { recursive: true, force: true });
-	for (const [rel, data] of files) {
-		const target = resolve(dir, rel);
-		if (!target.startsWith(dir + sep))
-			throw errors.badRequest(t('install.service.invalidModulePath'));
-		await mkdir(dirname(target), { recursive: true });
-		await writeFile(target, data);
+	// Erst vollständig in einen versteckten Nachbarordner schreiben, dann tauschen: ein Schreibfehler
+	// (volle Platte, gesperrte Datei) lässt die bisherige Version unverändert.
+	const tmp = resolve(root, `.${id}.tmp-${randomBytes(4).toString('hex')}`);
+	try {
+		for (const [rel, data] of files) {
+			const target = resolve(tmp, rel);
+			if (!target.startsWith(tmp + sep))
+				throw errors.badRequest(t('install.service.invalidModulePath'));
+			await mkdir(dirname(target), { recursive: true });
+			await writeFile(target, data);
+		}
+		await rm(dir, { recursive: true, force: true });
+		await rename(tmp, dir);
+	} catch (e) {
+		await rm(tmp, { recursive: true, force: true });
+		throw e;
 	}
 }
 
@@ -587,10 +597,19 @@ async function requestBuild(
 			}
 		});
 	}
-	await requestSupervisorBuild(
-		{ planId, requestedBy: userId, requestedAt: new Date().toISOString(), modules, remove: [] },
-		files
-	);
+	try {
+		await requestSupervisorBuild(
+			{ planId, requestedBy: userId, requestedAt: new Date().toISOString(), modules, remove: [] },
+			files
+		);
+	} catch (e) {
+		// Ohne Auftrag kommt nie ein Ergebnis: Verlauf nicht auf „angefordert“ stehen lassen
+		await db
+			.update(schema.moduleInstallEvent)
+			.set({ status: 'failed' })
+			.where(eq(schema.moduleInstallEvent.planId, planId));
+		throw e;
+	}
 	return { installed, restartRequired: installed.length > 0, planId };
 }
 

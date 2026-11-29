@@ -14,7 +14,7 @@ import {
 	moduleCatalogSchema,
 	parseModulePackage
 } from '../package/schema';
-import { type ArchiveFiles, contentHash } from './archive';
+import { type ArchiveFiles, assertModuleFiles, contentHash } from './archive';
 
 export interface DiscoveredModule {
 	id: string;
@@ -63,6 +63,7 @@ function readModule(files: ArchiveFiles, dir: string, expectedId?: string): Disc
 	}
 	if (!files.has(join(dir, 'module.ts'))) throw new Error(t('install.discover.moduleTsMissing'));
 	const prefix = dir ? `${dir}/` : '';
+	assertModuleFiles(files, prefix);
 	const own: ArchiveFiles = new Map();
 	for (const [k, v] of files) if (k.startsWith(prefix)) own.set(k.slice(prefix.length), v);
 	const folder = dir.split('/').pop() ?? '';
