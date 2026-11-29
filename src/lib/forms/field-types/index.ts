@@ -2,6 +2,7 @@ import { type FieldTypeSpec, hasFieldType, registerFieldType } from '../registry
 import { booleanFieldType } from './boolean';
 import { consentFieldType } from './consent';
 import { dateFieldType } from './date';
+import { datesFieldType } from './dates';
 import { emailFieldType } from './email';
 import { infoFieldType } from './info';
 import { multiselectFieldType } from './multiselect';
@@ -24,7 +25,8 @@ const builtIns = [
 	booleanFieldType,
 	infoFieldType,
 	sectionFieldType,
-	consentFieldType
+	consentFieldType,
+	datesFieldType
 ] as unknown as FieldTypeSpec[];
 
 /** Registriert die Standard-Feldtypen (idempotent). */
