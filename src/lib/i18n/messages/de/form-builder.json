@@ -51,7 +51,21 @@
 		"key": "Technischer Schlüssel",
 		"keyHint": "Unter diesem Namen werden die Antworten gespeichert.",
 		"keyLocked": "Er kann nicht mehr geändert werden.",
-		"keyError": "Schlüssel: {error}"
+		"keyError": "Schlüssel: {error}",
+		"dates": "Termine",
+		"dateSlot": "Termin {n}",
+		"dateSlotLabel": "Zusatz zu Termin {n}",
+		"dateSlotLabelPlaceholder": "Zusatz (optional), z. B. Vortreffen",
+		"dateRemove": "Termin {n} entfernen",
+		"addDate": "Termin hinzufügen",
+		"datesOptions": "Häkchen je Termin",
+		"datesOptionsHint": "Ein Häkchen „Kann ich“ reicht für einfache Zusagen. Mehrere z. B. für Hin- und Rückfahrt.",
+		"datesCount": "Zahl zu jedem Häkchen abfragen",
+		"datesCountLabel": "Frage zur Zahl",
+		"datesCountLabelPlaceholder": "z. B. Wie viele Personen kannst du mitnehmen?",
+		"datesCountShort": "Kurzname neben dem Feld",
+		"datesCountShortPlaceholder": "z. B. Plätze",
+		"datesCountRequired": "Zahl ist Pflicht, sobald das Häkchen gesetzt ist"
 	},
 	"builder": {
 		"movedTo": "„{label}“ steht jetzt an Position {pos} von {total}.",
@@ -93,7 +107,8 @@
 		"other": "Andere …",
 		"otherLabel": "{label}: eigene Angabe",
 		"otherPlaceholder": "Bitte angeben",
-		"honeypot": "Website (bitte leer lassen)"
+		"honeypot": "Website (bitte leer lassen)",
+		"datesCount": "{date}, {option}: {label}"
 	},
 	"palette": {
 		"add": "Feld hinzufügen",

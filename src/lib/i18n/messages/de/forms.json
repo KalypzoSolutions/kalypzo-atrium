@@ -17,6 +17,10 @@
 		"consent": {
 			"label": "Zustimmung",
 			"description": "Pflicht-Checkbox mit Text und optionalem Link"
+		},
+		"dates": {
+			"label": "Terminabfrage",
+			"description": "Zusagen je Termin, z. B. für Hin- und Rückfahrt, optional mit Zahl"
 		}
 	},
 	"defaults": {
@@ -28,7 +32,8 @@
 		"infoText": "Infotext",
 		"consentLabel": "Zustimmung",
 		"consentText": "Ich stimme zu.",
-		"option": "Option {n}"
+		"option": "Option {n}",
+		"datesOption": "Kann ich"
 	},
 	"validation": {
 		"textRequired": "Bitte Text eingeben",
@@ -56,7 +61,9 @@
 		"optionsMax": "Bitte höchstens {max} wählen",
 		"required": "Pflichtfeld",
 		"invalid": "Ungültige Eingabe",
-		"unknownField": "Unbekanntes Feld"
+		"unknownField": "Unbekanntes Feld",
+		"datesCountRequired": "Bitte bei jedem Häkchen angeben: {label}",
+		"datesCountRange": "Bitte eine Zahl von {min} bis {max} angeben"
 	},
 	"definition": {
 		"valueMissing": "Wert fehlt",
@@ -73,6 +80,10 @@
 		"invalidUrl": "Bitte eine gültige http(s)-Adresse angeben",
 		"maxFields": "Höchstens {max} Felder",
 		"idDuplicate": "ID doppelt",
-		"keyDuplicate": "Schlüssel doppelt"
+		"keyDuplicate": "Schlüssel doppelt",
+		"minOneDate": "Mindestens ein Termin",
+		"maxDates": "Höchstens {max} Termine",
+		"dateDuplicate": "Termin doppelt",
+		"invalidOptionValue": "Wert nur aus Buchstaben, Ziffern, _ und -"
 	}
 }

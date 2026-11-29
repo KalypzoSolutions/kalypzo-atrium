@@ -1,5 +1,6 @@
 <script module lang="ts">
 	import Calendar from '@lucide/svelte/icons/calendar';
+	import CalendarCheck from '@lucide/svelte/icons/calendar-check';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Hash from '@lucide/svelte/icons/hash';
 	import Heading from '@lucide/svelte/icons/heading';
@@ -30,7 +31,8 @@
 		boolean: SquareCheck,
 		info: Info,
 		section: Heading,
-		consent: ShieldCheck
+		consent: ShieldCheck,
+		dates: CalendarCheck
 	};
 
 	/** Icon eines Feldtyps (eigene Zuordnung je Typ, sonst über den Icon-Schlüssel der Registry). */
