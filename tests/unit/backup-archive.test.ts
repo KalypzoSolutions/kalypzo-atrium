@@ -141,7 +141,9 @@ describe('Archiv schreiben/lesen', () => {
 		const sink = memorySink();
 		const w = createArchiveWriter(sink);
 		await w.addEntry('backup.json', strToU8('{"x":1}'));
-		await w.addEntry('data/a.b.ndjson', randomBytes(5000));
+		// Klein halten: jeder 1-Byte-Block geht einzeln (asynchron) durch zlib; 5000 Bytes kosteten ~23 s.
+		// Jede Blockgrenze in Kopf, Daten und Verzeichnis wird trotzdem getroffen.
+		await w.addEntry('data/a.b.ndjson', randomBytes(300));
 		await w.finish();
 		const entries = await readAll(chunked(sink.bytes(), 1));
 		expect(entries.map((e) => [e.name, sha(e.data)])).toEqual(
