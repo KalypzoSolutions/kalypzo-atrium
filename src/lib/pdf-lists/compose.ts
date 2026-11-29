@@ -4,7 +4,7 @@
  * Voreinstellungen: `presets.ts` (Mitglieder-Spaltenkatalog liegt im Modul `members`, `sheet-columns.ts`); Layout (Tabelle, Seitenumbruch): `layout.ts`.
  */
 
-import type { FieldDefinition, FormValue } from '$lib/forms';
+import { type FieldDefinition, type FormValue, formatDatesValue } from '$lib/forms';
 import { t } from '$lib/i18n';
 import { ageFromBirthDate, formatDateDe, todayBerlin } from '$lib/sdk/dates';
 import type { PdfBlock } from '$lib/sdk/types';
@@ -49,6 +49,7 @@ export function formatFieldValue(field: FieldDefinition | undefined, value: Form
 		const options = field && 'options' in field ? field.options : [];
 		return options.find((o) => o.value === v)?.label ?? v;
 	};
+	if (field?.type === 'dates' && Array.isArray(value)) return formatDatesValue(field, value);
 	if (Array.isArray(value)) return value.map(label).join(', ');
 	if (field?.type === 'date' && typeof value === 'string') return formatDateDe(value);
 	return typeof value === 'string' ? label(value) : String(value);

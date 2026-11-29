@@ -276,7 +276,14 @@ describe('Ausführen', () => {
 				selected: ['fx-consumer', 'fx-people']
 			});
 			expect(preview.status.available).toBe(true);
-			const result = await confirmInstall(admin, { token: preview.token, password: PW });
+			// Doppelter Klick: nur einer installiert, der andere findet den Plan nicht mehr
+			const [first, second] = await Promise.allSettled([
+				confirmInstall(admin, { token: preview.token, password: PW }),
+				confirmInstall(admin, { token: preview.token, password: PW })
+			]);
+			expect(second).toMatchObject({ status: 'rejected', reason: { code: 'not_found' } });
+			if (first.status !== 'fulfilled') throw first.reason;
+			const result = first.value;
 			expect(result.installed.map((i) => i.id)).toEqual(['fx-board', 'fx-consumer', 'fx-people']);
 			expect(result.restartRequired).toBe(true);
 			expect(existsSync(join(target, 'fx-board', 'migrations', '0002_events.sql'))).toBe(true);

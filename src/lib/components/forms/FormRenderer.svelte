@@ -5,10 +5,13 @@
 	import SelectField from '$lib/components/ui/select-field/select-field.svelte';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import {
+		dateSlotLabel,
 		displayFields,
 		type FieldDefinition,
 		type FormDefinition,
 		type FormValues,
+		formatDatesEntry,
+		parseDatesEntry,
 		visibleFields
 	} from '$lib/forms';
 	import { t } from '$lib/i18n';
@@ -99,6 +102,35 @@
 	function toggleMulti(f: FieldDefinition, value: string, on: boolean) {
 		const cur = strList(f);
 		set(f, on ? [...cur.filter((x) => x !== value), value] : cur.filter((x) => x !== value));
+	}
+
+	type DatesDef = Extract<FieldDefinition, { type: 'dates' }>;
+
+	/** Gesetzte Häkchen einer Terminabfrage: `Datum:Option` → Zahl (oder `null`) */
+	function datesMap(f: DatesDef): Map<string, number | null> {
+		const out = new Map<string, number | null>();
+		for (const raw of strList(f)) {
+			const e = parseDatesEntry(raw);
+			if (e) out.set(`${e.date}:${e.option}`, e.count);
+		}
+		return out;
+	}
+
+	/** Setzt/entfernt ein Häkchen (`count === undefined`: an/aus) bzw. die Zahl; Reihenfolge wie in der Definition */
+	function setDates(f: DatesDef, date: string, option: string, on: boolean, count?: number | null) {
+		const cur = datesMap(f);
+		const k = `${date}:${option}`;
+		if (!on) cur.delete(k);
+		else cur.set(k, count === undefined ? (cur.get(k) ?? null) : count);
+		const out: string[] = [];
+		for (const d of f.dates) {
+			for (const o of f.options) {
+				const n = cur.get(`${d.date}:${o.value}`);
+				if (n !== undefined)
+					out.push(formatDatesEntry({ date: d.date, option: o.value, count: n }));
+			}
+		}
+		set(f, out);
 	}
 
 	/** Fokussiert das erste Feld mit Fehler und scrollt es in den Sichtbereich. */
@@ -220,6 +252,80 @@
 							</div>
 						{/each}
 					</div>
+					{#if err}
+						<p id={fid(f, 'err')} role="alert" class={errCls}>{err}</p>
+					{/if}
+				</fieldset>
+			{:else if f.type === 'dates'}
+				{@const entries = datesMap(f)}
+				<fieldset class="space-y-2" aria-describedby={describedBy(f)}>
+					<legend class={labelCls}>{f.label}{@render req(f)}</legend>
+					{#if f.help}
+						<p id={fid(f, 'help')} class={helpCls}>{f.help}</p>
+					{/if}
+					{#if f.count}
+						<p class={helpCls}>{f.count.label}</p>
+					{/if}
+					<ul class="divide-y rounded-lg border">
+						{#each f.dates as d, di (d.date)}
+							{@const dateLabel = dateSlotLabel(d)}
+							<li class="flex flex-col gap-1 px-3 py-2 sm:flex-row sm:items-start sm:gap-4">
+								<span class="text-sm font-medium sm:w-48 sm:shrink-0 sm:pt-2">{dateLabel}</span>
+								<div class="flex flex-wrap gap-x-6 gap-y-1" role="group" aria-label={dateLabel}>
+									{#each f.options as o, oi (o.value)}
+										{@const k = `${d.date}:${o.value}`}
+										<div class="flex min-h-9 flex-wrap items-center gap-2">
+											<Checkbox
+												id={fid(f, `d${di}o${oi}`)}
+												checked={entries.has(k)}
+												onCheckedChange={(c) => setDates(f, d.date, o.value, c === true)}
+												disabled={ro}
+												aria-invalid={err ? true : undefined}
+											/>
+											<label for={fid(f, `d${di}o${oi}`)} class="cursor-pointer text-sm"
+												>{o.label}</label
+											>
+											{#if f.count && entries.has(k)}
+												<Input
+													id={fid(f, `d${di}o${oi}n`)}
+													type="number"
+													inputmode="numeric"
+													step={1}
+													min={f.count.min}
+													max={f.count.max}
+													autocomplete="off"
+													value={entries.get(k) ?? ''}
+													oninput={(e) => {
+														const n = e.currentTarget.valueAsNumber;
+														setDates(
+															f,
+															d.date,
+															o.value,
+															true,
+															Number.isInteger(n) && n >= 0 ? n : null
+														);
+													}}
+													{disabled}
+													{readonly}
+													aria-required={f.count.required || undefined}
+													aria-invalid={err && entries.get(k) === null ? true : undefined}
+													aria-label={t('form-builder.renderer.datesCount', {
+														date: dateLabel,
+														option: o.label,
+														label: f.count.label
+													})}
+													class="h-9 w-20 md:h-8"
+												/>
+												{#if f.count.short}
+													<span class="text-xs text-muted-foreground">{f.count.short}</span>
+												{/if}
+											{/if}
+										</div>
+									{/each}
+								</div>
+							</li>
+						{/each}
+					</ul>
 					{#if err}
 						<p id={fid(f, 'err')} role="alert" class={errCls}>{err}</p>
 					{/if}

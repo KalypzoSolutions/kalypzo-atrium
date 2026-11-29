@@ -7,7 +7,7 @@
  * höchstens eigenen Rechten und nie Administrator*innen. Jede Audit-Zeile trägt `impersonator_id`. Konto-Sicherheit
  * (Passwort, 2FA, Sitzungen, E-Mail, API-Keys, QR-Login, Re-Auth-Vorgänge) bleibt währenddessen gesperrt.
  */
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import { t } from '$lib/i18n';
 import type { RequestContext } from '$lib/sdk/types';
 import { auditFromContext, logAudit } from '../../audit/service';
@@ -294,7 +294,7 @@ export async function countActiveImpersonations(): Promise<number> {
 /** Bisherige Impersonations einer Person (Detailseite, Datenauskunft) – mit Grund, nur für die Verwaltung. */
 export async function impersonationsOf(ctx: RequestContext, targetUserId: string, limit = 20) {
 	await requirePermission(ctx, 'core.users.view');
-	const rows = await getDb()
+	return getDb()
 		.select({
 			id: schema.userImpersonation.id,
 			adminUserId: schema.userImpersonation.adminUserId,
@@ -308,9 +308,8 @@ export async function impersonationsOf(ctx: RequestContext, targetUserId: string
 		.from(schema.userImpersonation)
 		.leftJoin(schema.user, eq(schema.user.id, schema.userImpersonation.adminUserId))
 		.where(eq(schema.userImpersonation.targetUserId, targetUserId))
-		.orderBy(schema.userImpersonation.startedAt)
+		.orderBy(desc(schema.userImpersonation.startedAt))
 		.limit(Math.min(limit, 100));
-	return rows.reverse();
 }
 
 /** Hinweis-Mail an die Zielperson (Einstellung `core.system.impersonationNotify`, Standard an), Fire-and-forget. */

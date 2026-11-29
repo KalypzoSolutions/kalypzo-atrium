@@ -32,6 +32,7 @@ import {
 } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { moduleIds } from '../../tools/modules-dir.js';
 import {
 	ACTIVE_FILE,
 	FAILURES_FILE,
@@ -46,6 +47,9 @@ import {
 	writeJsonAtomic
 } from './bundles.mjs';
 import { downloadZipball, extractSeedModules, readSeed, writeModuleFiles } from './seed.mjs';
+
+// Öffentlich für die Setups der Modul-Repos (`import { dedupeModulePackages } from '<core>/scripts/supervisor/lib.mjs'`)
+export { dedupeModulePackages } from './module-packages.mjs';
 
 export const VERIFY_PREFIX = 'ATRIUM_VERIFY ';
 const COMPILE_PREFIX = 'ATRIUM_COMPILE ';
@@ -78,15 +82,6 @@ export function contentHashOfDir(dir) {
 		h.update(data);
 	}
 	return `sha256-${h.digest('hex')}`;
-}
-
-/** Modulordner (mit `module.ts`) in `dir` */
-export function moduleFolders(dir) {
-	if (!existsSync(dir)) return [];
-	return readdirSync(dir, { withFileTypes: true })
-		.filter((e) => e.isDirectory() && existsSync(join(dir, e.name, 'module.ts')))
-		.map((e) => e.name)
-		.sort();
 }
 
 function readJson(file, fallback = null) {
@@ -386,7 +381,7 @@ export class Supervisor {
 			modules: {},
 			remove: []
 		};
-		for (const id of moduleFolders(modulesDir)) {
+		for (const id of moduleIds(modulesDir)) {
 			const entry = lock.modules?.[id];
 			if (!entry || entry.sourceType === 'builtin') continue;
 			cpSync(join(modulesDir, id), join(root, 'modules', id), {
@@ -629,8 +624,13 @@ export class Supervisor {
 				const line = out.split(/\r?\n/).find((l) => l.startsWith(COMPILE_PREFIX));
 				if (!line)
 					return ok({ ok: false, kind: 'build', message: 'Compiler lieferte kein Ergebnis' });
-				const r = JSON.parse(line.slice(COMPILE_PREFIX.length));
-				ok(r.ok ? { ok: true } : { ok: false, ...r.error });
+				// Kaputte Ergebniszeile darf den Supervisor nicht beenden (Throw im Event-Handler)
+				try {
+					const r = JSON.parse(line.slice(COMPILE_PREFIX.length));
+					ok(r.ok ? { ok: true } : { ok: false, ...r.error });
+				} catch (e) {
+					ok({ ok: false, kind: 'build', message: `Compiler-Ergebnis unlesbar: ${e.message}` });
+				}
 			});
 		});
 		if (!result.ok) {
@@ -650,7 +650,6 @@ export class Supervisor {
 		this.status({
 			state: status,
 			planId,
-			generation: null,
 			running: this.runningLabel(),
 			step: null,
 			message,
@@ -661,7 +660,6 @@ export class Supervisor {
 			writeJsonAtomic(join(this.dataDir, 'results', `${planId}.json`), {
 				planId,
 				status,
-				generation: null,
 				message,
 				finishedAt
 			});
@@ -698,12 +696,24 @@ export class Supervisor {
 			const timer = setTimeout(() => p.kill('SIGKILL'), 60_000);
 			p.stdout.on('data', (d) => (out += String(d)));
 			p.stderr.on('data', (d) => write(String(d).trimEnd()));
+			// Ohne diesen Handler bliebe das Promise bei einem Startfehler offen und die Build-Warteschlange hinge
+			p.on('error', (e) => {
+				clearTimeout(timer);
+				fail(e);
+			});
 			p.on('exit', () => {
 				clearTimeout(timer);
 				const line = out.split(/\r?\n/).find((l) => l.startsWith(VERIFY_PREFIX));
 				if (!line) return fail(new Error('Probelauf lieferte keinen Bericht'));
-				const report = JSON.parse(line.slice(VERIFY_PREFIX.length));
+				let report;
+				try {
+					report = JSON.parse(line.slice(VERIFY_PREFIX.length));
+				} catch (e) {
+					return fail(new Error(`Probelauf-Bericht unlesbar: ${e.message}`));
+				}
 				if (report.error) return fail(new Error(`Probelauf: ${report.error}`));
+				if (!Array.isArray(report.modules) || !Array.isArray(report.broken))
+					return fail(new Error('Probelauf-Bericht unvollständig'));
 				write(`Probelauf: ${report.modules.length} Module, ${report.broken.length} defekt`);
 				ok(report);
 			});

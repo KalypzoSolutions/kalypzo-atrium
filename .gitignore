@@ -18,6 +18,7 @@ Thumbs.db
 !.env.example
 !.env.dokploy.example
 !.env.dokploy-external-s3.example
+!.env.dokploy-external.example
 !.env.test
 
 # Vite
@@ -34,9 +35,10 @@ vite.config.ts.timestamp-*
 # Added by code-review-graph
 .code-review-graph/
 
-# Arbeitsdateien des taste-skill
-.taste-skill/
 
 # Installierte Module (Panel/Supervisor oder ATRIUM_MODULES_DIR); nur die Erklärung liegt im Repo
 /modules/*
 !/modules/README.md
+
+# IDE
+.idea/

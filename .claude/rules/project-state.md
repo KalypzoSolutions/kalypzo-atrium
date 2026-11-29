@@ -399,7 +399,7 @@
   **Phase 4 (2026-11-01)**: Tests aufgeteilt – Fixture-Module `tests/fixtures/modules/fx-{people,board,consumer}` (+ `fixture-modules.test.ts`,
   E2E `fixture-module.spec.ts`), 211 Modultests nach `modules/<id>/tests/…` bzw. `modules/_integration/tests/…` (Backup-Helfer nach
   `modules/_integration/helpers/`), E2E nach `modules/<id>/e2e` bzw. `_integration/e2e`, Importe auf `$testing` (`tests/sdk/core.ts` erzeugt,
-  `$testing/e2e`). `bun run test:core` (Core ohne Fachmodule) grün; CI-Schritte „Core ohne Fachmodule“. Offen: Core-Funktionen Backup/Reset/Suche/
+  `$testing/e2e`). `bun run test` (Core ohne Fachmodule) grün; CI-Schritte „Core ohne Fachmodule“. Offen: Core-Funktionen Backup/Reset/Suche/
   Datenschutz werden mit echten Daten nur in `_integration` geprüft; `website-*`/`messages-trial`-Tests importieren aus `website/` (eigenes Repo
   geplant); `profile-extra` importiert eine Core-Route relativ.
   **Phase 5 (2026-11-01)**: Installer-Backend und Panel – `/admin/modules/install` (GitHub-Link oder ZIP → Module auswählen → Vorschau mit
@@ -467,6 +467,12 @@
   `{@html}`/`{@debug}`/`$inspect`/`{#each}` ohne Schlüssel in `tests/unit/svelte-guard.test.ts`. Unterdrücken nur per `// biome-ignore <regel>: <Grund>`.
   Offen: Module-Repo nutzt noch ESLint (`ATRIUM_ESLINT_ROOT` + `eslint.config.js` des Core gibt es nicht mehr) → auf Biome + Prüfer umstellen; übrige
   eslint-plugin-svelte-Regeln (z. B. `no-unused-props`, `prefer-writable-derived`) entfallen ersatzlos.
+
+- **Schlankeres Docker-Image (2026-11-28, Branch `chore/slim-image`)**: 2,78 → 1,73 GB (Headless-Shell statt zwei Chromium, nur
+  Laufzeitpakete ohne optionale Peers und musl-Varianten), Chromium-Schicht vor `node_modules` (Neubau nach Paketänderung ~50 s statt ~4,5 min),
+  BuildKit-Cache für `bun install`. Byteweiser Archiv-Test 23 s → 2 s; Gesamtlaufzeit der Tests kaum besser (53 → 51 s, Summe der Dateien
+  begrenzt). Im Container geprüft: Seed + alle 5 Module aus atrium-basic-modules, Seiten, PDF und Vorschaubild.
+  Offen: Schriften/Bibliotheken für Chromium gezielt statt `--with-deps` (~−100 MB, braucht PDF-Vergleich), PGlite-Vorlage für Tests.
 
 ## Entscheidungen des Nutzers (nicht ungefragt ändern)
 - Module ohne App-Neubau (2026-11-26): Module **im Server je Modul** kompilieren (nicht in der Modul-Repo-CI); nach Installation **kurzer Neustart

@@ -451,13 +451,22 @@ export async function confirmInstall(
 ): Promise<InstallResult> {
 	const userId = await assertInstaller(ctx);
 	const session = take(input.token, 'plan', userId);
-	await verifyReauth(userId, { password: input.password, totp: input.totp }, 'module-install');
-	if (session.blockers.length) throw errors.conflict(t('install.service.blocked'));
-	const status = installStatus();
-	if (!status.available)
-		throw errors.unavailable(status.reason ?? t('install.service.notPossible'));
+	// Vor der (langsamen) Anmeldeprüfung verbrauchen: ein zweiter Klick darf nicht noch einmal installieren.
+	// Scheitert eine Vorprüfung, bleibt der Plan für einen neuen Versuch erhalten.
+	sessions.delete(input.token);
+	let status: ReturnType<typeof installStatus>;
+	try {
+		await verifyReauth(userId, { password: input.password, totp: input.totp }, 'module-install');
+		if (session.blockers.length) throw errors.conflict(t('install.service.blocked'));
+		status = installStatus();
+		if (!status.available)
+			throw errors.unavailable(status.reason ?? t('install.service.notPossible'));
+	} catch (e) {
+		sessions.set(input.token, session);
+		throw e;
+	}
 
-	if (status.mode === 'supervisor') return requestBuild(ctx, userId, session, input.token);
+	if (status.mode === 'supervisor') return requestBuild(ctx, userId, session);
 
 	acquireMaintenanceLock('install.lockLabel');
 	const installed: InstallResult['installed'] = [];
@@ -532,7 +541,6 @@ export async function confirmInstall(
 	} finally {
 		releaseMaintenanceLock();
 	}
-	sessions.delete(input.token);
 	return { installed, restartRequired: installed.length > 0, planId: null };
 }
 
@@ -540,8 +548,7 @@ export async function confirmInstall(
 async function requestBuild(
 	ctx: RequestContext,
 	userId: string,
-	session: PlanSession,
-	token: string
+	session: PlanSession
 ): Promise<InstallResult> {
 	const planId = randomBytes(12).toString('base64url');
 	const modules: BuildRequest['modules'] = {};
@@ -603,7 +610,6 @@ async function requestBuild(
 			.where(eq(schema.moduleInstallEvent.planId, planId));
 		throw e;
 	}
-	sessions.delete(token);
 	return { installed, restartRequired: installed.length > 0, planId };
 }
 

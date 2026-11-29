@@ -43,7 +43,6 @@ export type SupervisorState =
 export interface SupervisorStatus {
 	state: SupervisorState;
 	planId: string | null;
-	generation: string | null;
 	/** Generation, die gerade läuft */
 	running: string | null;
 	step: string | null;
@@ -57,7 +56,6 @@ export interface SupervisorStatus {
 export interface BuildResult {
 	planId: string;
 	status: 'done' | 'failed';
-	generation: string | null;
 	message: string;
 	finishedAt: string;
 }
@@ -111,7 +109,6 @@ export async function requestSupervisorBuild(
 const IDLE: SupervisorStatus = {
 	state: 'idle',
 	planId: null,
-	generation: null,
 	running: process.env.ATRIUM_GENERATION ?? null,
 	step: null,
 	message: null,

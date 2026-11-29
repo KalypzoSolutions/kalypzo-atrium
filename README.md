@@ -11,7 +11,7 @@ Supervisor, siehe [Deployment](docs/deployment.md)).
 - Eigene Module entwickeln: [Modulentwicklung](docs/module-development.md); Paketformat `atrium-module.json`, Katalog `atrium-modules.json`.
 - Organisationsspezifisches Aussehen (Briefkopf, Mail-Kopf, Logo, Texte) liefern Profil-Module über Hooks
   (`settingDefaults`, `pdfTemplates`, `mailBranding`, `brandingLogo`).
-- Tests des Core laufen mit Fixture-Modulen (`tests/fixtures/modules`): `bun run test:core`, `bun run check:core`.
+- Tests des Core laufen mit Fixture-Modulen (`tests/fixtures/modules`): `bun run test`, `bun run check:core`.
 
 ## Techstack
 

@@ -10,7 +10,7 @@ import { and, eq, like } from 'drizzle-orm';
 import { t } from '$lib/i18n';
 import type { RequestContext } from '$lib/sdk/types';
 import { auditFromContext } from '../../audit/service';
-import { getDb, schema } from '../../database/client';
+import { type DbOrTx, getDb, schema } from '../../database/client';
 import { env } from '../../env';
 import { errors } from '../../errors';
 import { withLocale } from '../../i18n/locale';
@@ -63,10 +63,8 @@ function origin(): string {
 	return env().ORIGIN.replace(/\/+$/, '');
 }
 
-/** Legt einen Token an, den `api.resetPassword` einlöst; ältere offene Links des Kontos verfallen. */
-async function issueResetToken(userId: string, ttlSec: number): Promise<string> {
-	const db = getDb();
-	// Nur ein gültiger Verwaltungs-Link je Konto: alte Zeilen dieses Kontos entfernen
+/** Offene Links zum Zurücksetzen des Passworts dieses Kontos ungültig machen. */
+export async function revokeResetTokens(db: DbOrTx, userId: string): Promise<void> {
 	await db
 		.delete(schema.verification)
 		.where(
@@ -75,6 +73,13 @@ async function issueResetToken(userId: string, ttlSec: number): Promise<string> 
 				eq(schema.verification.value, userId)
 			)
 		);
+}
+
+/** Legt einen Token an, den `api.resetPassword` einlöst; ältere offene Links des Kontos verfallen. */
+async function issueResetToken(userId: string, ttlSec: number): Promise<string> {
+	const db = getDb();
+	// Nur ein gültiger Verwaltungs-Link je Konto: alte Zeilen dieses Kontos entfernen
+	await revokeResetTokens(db, userId);
 	const token = randomBytes(24).toString('base64url');
 	const authCtx = await getAuth().$context;
 	await authCtx.internalAdapter.createVerificationValue({
@@ -195,14 +200,7 @@ export async function setUserPassword(
 			.where(eq(schema.session.userId, u.id))
 			.returning({ id: schema.session.id });
 		revoked = gone.length;
-		await tx
-			.delete(schema.verification)
-			.where(
-				and(
-					like(schema.verification.identifier, 'reset-password:%'),
-					eq(schema.verification.value, u.id)
-				)
-			);
+		await revokeResetTokens(tx, u.id);
 		await auditFromContext(
 			ctx,
 			'core.user.password_set',

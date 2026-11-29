@@ -17,7 +17,7 @@ Ehrlich berichten: was **nicht** geprüft wurde (z. B. Upload mit echtem S3, Mob
 - **Modultests** `modules/<id>/tests/{unit,integration}`, E2E `modules/<id>/e2e`; **modulübergreifende** (Backup mit echten Daten, Suche,
   Datenschutz, Freigaben mit `members`, Endpunkt-/Reset-/Doku-Abgleich aller Module) in `modules/_integration/{tests,e2e,helpers}`.
   Sie nutzen `$testing` (`bun test`) bzw. `$testing/e2e` (Playwright) statt `$lib/server/*`/`tests/helpers/*`.
-- Läufe: `bun run test:modules` = Core + alle Module (`bun scripts/test.mjs`); `bun run test:core` / `bun run check:core` = nur Core mit Fixtures
+- Läufe: `bun run test:modules` = Core + alle Module (`bun scripts/test.mjs`); `bun run test` / `bun run check:core` = nur Core mit Fixtures
   (`ATRIUM_MODULES_DIR=tests/fixtures/modules`, muss grün sein); `bun run test:modules`. Playwright-Projekte `core`, `modules`, `integration`
   (in dieser Reihenfolge; einige Specs sind reihenfolgeabhängig: Rate-Limits/Daten des gemeinsamen Servers).
 - `tests/unit/*.test.ts` – reine Funktionen (Berechnung, Parser, Schemas, Routen-Matcher).

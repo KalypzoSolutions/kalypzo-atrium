@@ -17,7 +17,12 @@ import {
 	unreferencedBuilds,
 	writeJsonAtomic
 } from '../../scripts/supervisor/bundles.mjs';
-import { contentHashOfDir, crashDecision, moduleFolders } from '../../scripts/supervisor/lib.mjs';
+import {
+	contentHashOfDir,
+	crashDecision,
+	dedupeModulePackages
+} from '../../scripts/supervisor/lib.mjs';
+import { moduleIds } from '../../tools/modules-dir.js';
 import { filesOf, makeZip } from '../helpers/module-zip';
 
 const FIXTURES = join(__dirname, '..', 'fixtures', 'modules');
@@ -63,14 +68,14 @@ describe('contentHashOfDir', () => {
 		expect(contentHashOfDir(dir)).toBe(contentHash(files));
 	});
 
-	it('ignoriert node_modules; moduleFolders findet nur Ordner mit module.ts', () => {
+	it('ignoriert node_modules; moduleIds findet nur Ordner mit module.ts', () => {
 		const dir = moduleDir('hash-a');
 		const before = contentHashOfDir(dir);
 		mkdirSync(join(dir, 'node_modules', 'x'), { recursive: true });
 		writeFileSync(join(dir, 'node_modules', 'x', 'index.js'), 'x');
 		expect(contentHashOfDir(dir)).toBe(before);
 		mkdirSync(join(tmp, 'mods', 'ohne-module-ts'), { recursive: true });
-		expect(moduleFolders(join(tmp, 'mods'))).toEqual(['hash-a']);
+		expect(moduleIds(join(tmp, 'mods'))).toEqual(['hash-a']);
 	});
 });
 
@@ -226,5 +231,37 @@ describe('crashDecision (Abstürze der App)', () => {
 		expect(crashDecision({ current: null, previous: null, busy: true, crashes: 20 }).action).toBe(
 			'restart'
 		);
+	});
+});
+
+// Öffentliche Schnittstelle für die Modul-Repos (`scripts/setup.mjs` dort): fehlte sie, bricht deren Setup gegen den Core ab
+describe('dedupeModulePackages (Setups der Modul-Repos)', () => {
+	const pkg = (root: string, name: string, version: string) => {
+		const dir = join(root, 'node_modules', name);
+		mkdirSync(dir, { recursive: true });
+		writeFileSync(join(dir, 'package.json'), JSON.stringify({ name, version }));
+	};
+
+	it('entfernt Kopien, die der Core in derselben Hauptversion hat; verlangte und andere Hauptversionen bleiben', () => {
+		const core = join(tmp, 'dedupe-core');
+		const mods = join(tmp, 'dedupe-mods');
+		pkg(core, 'prosemirror-model', '1.25.1');
+		pkg(core, '@scope/lib', '2.0.0');
+		pkg(core, 'htmlparser2', '8.0.2');
+		pkg(core, 'yjs', '13.0.0');
+		pkg(mods, 'prosemirror-model', '1.24.0');
+		pkg(mods, '@scope/lib', '2.3.0');
+		pkg(mods, 'htmlparser2', '10.0.0');
+		pkg(mods, 'yjs', '13.6.33');
+		pkg(mods, 'nur-modul', '1.0.0');
+		expect(dedupeModulePackages(mods, core, { yjs: '13.6.33' })).toEqual([
+			'@scope/lib',
+			'prosemirror-model'
+		]);
+		expect(dedupeModulePackages(mods, core, { yjs: '13.6.33' })).toEqual([]);
+	});
+
+	it('ohne node_modules im Modulordner: nichts zu tun', () => {
+		expect(dedupeModulePackages(join(tmp, 'gibt-es-nicht'), join(tmp, 'dedupe-core'))).toEqual([]);
 	});
 });

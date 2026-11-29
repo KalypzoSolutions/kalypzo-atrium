@@ -201,6 +201,14 @@ kompiliert und zur Laufzeit geladen; eingebaute Module (`ATRIUM_MODULES_DIR`, De
 - **Core-Update**: veraltete ABI ohne Kompilierfehler = „wird vorbereitet“ (`isModulePreparing`, auch harte Abhängige): Seiten/API 503 mit Hinweis,
   Administration → Module mit Hinweis und Selbst-Neuladen.
 
+## Docker-Image (2026-11-28)
+- Laufzeit-`node_modules` = nur `dependencies` (`bun install --production --omit=peer`, musl-Varianten entfernt). Die Werkzeugkette des
+  Modul-Compilers (`vite`, `svelte`, `@sveltejs/vite-plugin-svelte`, `@tailwindcss/node|oxide`, `tailwindcss`, `acorn`, `magic-string`) und
+  Peers, die Bausteine brauchen (`@internationalized/date` für bits-ui), stehen deshalb in `dependencies`. **Alles, was App, Compiler oder
+  Supervisor zur Laufzeit importieren, gehört nach `dependencies`** – sonst fehlt es nur im Image (Tests/Dev haben alles).
+- Chromium nur als Headless-Shell (`--only-shell`), eigene Schicht vor `node_modules` (hängt nur an der Playwright-Version). Kein
+  `.svelte-kit`, `svelte.config.js`, `vite.config.ts`, `tsconfig.json` im Image (Compiler nutzt `configFile: false`). Details `docs/deployment.md`.
+
 ## Supervisor (kompiliert statt App-Build, 2026-11-27; vorher Generationen, Phase 6)
 - `scripts/supervisor/lib.mjs` (`Supervisor`, `contentHashOfDir`, `crashDecision`), Planung rein in `bundles.mjs` (`planCompile`, `staleModules`,
   `bundleBuildId` = Inhalt + ABI, `unreferencedBuilds`). App läuft **immer** aus dem mitgelieferten Build. Ablage `ATRIUM_DATA_DIR/bundles/`:

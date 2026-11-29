@@ -14,6 +14,7 @@ import { sendMail } from '../mail';
 import { hit, peek, reset } from '../rate-limit';
 import { getSetting } from '../settings/service';
 import { accountMailLocale } from './account-mail';
+import { revokeResetTokens } from './admin/password';
 import {
 	betterAuthCustomRules,
 	LOGIN_GLOBAL_MAX_FAILURES,
@@ -167,6 +168,8 @@ function createAuth(opts: { sveltekitCookies: boolean }) {
 				} catch (err) {
 					console.error('[auth] Sessions nach E-Mail-Wechsel nicht widerrufen:', err);
 				}
+				// Reset-Links an die alte Adresse dürfen nach dem Wechsel nicht mehr greifen
+				await revokeResetTokens(getDb(), user.id);
 				await logAudit({
 					action: 'core.auth.email_changed',
 					actor: { type: 'user', id: user.id, name: maskEmail(user.email) },

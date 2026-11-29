@@ -21,7 +21,7 @@ import {
 import { getSetting } from '../settings/service';
 import { newId } from '../util';
 import { accountMailLocale } from './account-mail';
-import { unusablePassword } from './admin/password';
+import { revokeResetTokens, unusablePassword } from './admin/password';
 import { requireUser } from './context';
 import { getAuth } from './index';
 import { assertCanManageUser } from './manage-guard';
@@ -393,8 +393,11 @@ async function applyUserUpdate(
 	plan: UserUpdatePlan
 ): Promise<void> {
 	await tx.update(schema.user).set(plan.patch).where(eq(schema.user.id, id));
-	// Alte Sessions gehören zur alten Adresse
-	if (plan.emailChanged) await tx.delete(schema.session).where(eq(schema.session.userId, id));
+	// Alte Sessions und Reset-Links gehören zur alten Adresse
+	if (plan.emailChanged) {
+		await tx.delete(schema.session).where(eq(schema.session.userId, id));
+		await revokeResetTokens(tx, id);
+	}
 	await auditFromContext(
 		ctx,
 		'core.user.updated',
