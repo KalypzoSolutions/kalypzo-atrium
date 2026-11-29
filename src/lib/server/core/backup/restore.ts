@@ -14,7 +14,7 @@
  * Zeilen bleiben Rohtext (keine Genauigkeitsverluste); nur Zeilen mit Geheimnis-Marker oder solche, die ein
  * Filter braucht, werden geparst. Core-Services laufen nie innerhalb der offenen Transaktion (PGlite).
  */
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { type SQL, sql } from 'drizzle-orm';
 import { localized, t } from '$lib/i18n';
@@ -22,7 +22,7 @@ import type { RequestContext } from '$lib/sdk/types';
 import { auditFromContext } from '../audit/service';
 import { getAuth } from '../auth';
 import { systemContext } from '../auth/context';
-import { decryptSecret, keyedHash } from '../crypto';
+import { decryptSecret, keyedHash, sha256 } from '../crypto';
 import { getDb, type Tx } from '../database/client';
 import { type Row, rowsOf } from '../database/rows';
 import { type CoreError, errors, isCoreError } from '../errors';
@@ -148,7 +148,6 @@ interface PreviewEntry {
 }
 
 const previews = new Map<string, PreviewEntry>();
-const hashToken = (t: string) => createHash('sha256').update(t).digest('hex');
 
 function discardPreview(k: string): void {
 	const p = previews.get(k);
@@ -603,7 +602,7 @@ export async function analyzeBackup(
 		sweepPreviews();
 		const token = randomBytes(24).toString('base64url');
 		const expiresAt = clock() + BACKUP_LIMITS.tokenTtlMs;
-		previews.set(hashToken(token), {
+		previews.set(sha256(token), {
 			userId,
 			uploadId: data.uploadId,
 			header,
@@ -659,7 +658,7 @@ export async function executeRestore(
 	if (!parsed.success) throw errors.validation(parsed.error.issues);
 	const data = parsed.data;
 	sweepPreviews();
-	const tokenKey = hashToken(data.token);
+	const tokenKey = sha256(data.token);
 	const preview = previews.get(tokenKey);
 	if (!preview || preview.userId !== userId) {
 		throw errors.conflict(t('backup.restore.previewExpired'));

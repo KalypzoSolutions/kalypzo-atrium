@@ -33,7 +33,7 @@ Bereichsregeln (`ui-design.md`, `pdf-templates.md` …) laden per `paths:`-Front
 | `bun run check` | `svelte-kit sync` + `svelte-check` (0 Fehler Pflicht) |
 | `bun run lint` / `bun run format` | Biome (Format + Lint inkl. Svelte, Tabs, Single Quotes, 100 Zeichen) + Modulgrenzen (`tools/module-boundaries.ts`) / Biome mit `--write` |
 | `bun run test` (`bun scripts/test.mjs`, `bun test --parallel`) | Unit + Integration (PGlite, ohne Docker); `test:modules` mit allen Modulen |
-| `bun run test:core` / `bun run check:core` | Core allein mit Fixture-Modulen (`tests/fixtures/modules`) – muss grün sein |
+| `bun run test` / `bun run check:core` | Core allein mit Fixture-Modulen (`tests/fixtures/modules`) – muss grün sein |
 | `bun run build` | Produktions-Build nach `build/` |
 | `bun run playwright test` | E2E (baut selbst und startet eigene PGlite-Instanz) |
 | `bun scripts/demo-server.mjs` | Demo-App auf http://localhost:4300 (`admin@demo.test` / `Demo-Admin-2026!`) |

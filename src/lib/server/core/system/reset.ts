@@ -10,7 +10,7 @@
  * geprüft – genau wie Better Auth (`@better-auth/utils/otp`). Der HTTP-Weg `verifyTOTP` ist
  * ungeeignet, weil er an Sitzungs-Cookies hängt und Sitzungen verändern kann.
  */
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { symmetricDecrypt } from 'better-auth/crypto';
 import { eq, type SQL, sql } from 'drizzle-orm';
 import { localized, t } from '$lib/i18n';
@@ -23,6 +23,7 @@ import { writeBackupFile } from '../backup/export';
 import { listBackupScopes } from '../backup/scopes';
 import { removeTemp } from '../backup/tempfiles';
 import { BACKUP_MIN_PASSWORD } from '../backup/types';
+import { sha256 } from '../crypto';
 import { type DbOrTx, getDb, schema } from '../database/client';
 import { forModule } from '../database/module-db';
 import { type Row, rowsOf } from '../database/rows';
@@ -353,13 +354,9 @@ function sweepTokens(): void {
 	for (const [k, v] of tokens) if (v.expiresAt <= now) tokens.delete(k);
 }
 
-function hashToken(token: string): string {
-	return createHash('sha256').update(token).digest('hex');
-}
-
 function requireToken(token: string, userId: string): TokenEntry {
 	sweepTokens();
-	const entry = typeof token === 'string' ? tokens.get(hashToken(token)) : undefined;
+	const entry = typeof token === 'string' ? tokens.get(sha256(token)) : undefined;
 	if (!entry || entry.userId !== userId) {
 		throw errors.conflict(t('reset.previewExpired'));
 	}
@@ -488,7 +485,7 @@ async function reresolve(entry: TokenEntry, token: string) {
 	} catch {
 		// unten einheitlich behandeln
 	}
-	tokens.delete(hashToken(token));
+	tokens.delete(sha256(token));
 	throw errors.conflict(t('reset.previewExpired'));
 }
 
@@ -584,7 +581,7 @@ export async function previewReset(ctx: RequestContext, areaKeys: string[]): Pro
 	const token = randomBytes(24).toString('base64url');
 	const expiresAt = clock() + TOKEN_TTL_MS;
 	sweepTokens();
-	tokens.set(hashToken(token), {
+	tokens.set(sha256(token), {
 		userId,
 		selected: [...new Set(areaKeys.map(String))],
 		areas: resolved.areas,
@@ -715,7 +712,7 @@ export async function executeReset(
 	}
 	const resolved = await reresolve(entry, input.token);
 	acquireMaintenanceLock('maintenance.lock.reset');
-	tokens.delete(hashToken(input.token));
+	tokens.delete(sha256(input.token));
 
 	pauseJobs();
 	const result: ResetResult = {

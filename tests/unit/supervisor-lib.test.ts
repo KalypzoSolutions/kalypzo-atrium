@@ -17,7 +17,8 @@ import {
 	unreferencedBuilds,
 	writeJsonAtomic
 } from '../../scripts/supervisor/bundles.mjs';
-import { contentHashOfDir, crashDecision, moduleFolders } from '../../scripts/supervisor/lib.mjs';
+import { contentHashOfDir, crashDecision } from '../../scripts/supervisor/lib.mjs';
+import { moduleIds } from '../../tools/modules-dir.js';
 import { filesOf, makeZip } from '../helpers/module-zip';
 
 const FIXTURES = join(__dirname, '..', 'fixtures', 'modules');
@@ -63,14 +64,14 @@ describe('contentHashOfDir', () => {
 		expect(contentHashOfDir(dir)).toBe(contentHash(files));
 	});
 
-	it('ignoriert node_modules; moduleFolders findet nur Ordner mit module.ts', () => {
+	it('ignoriert node_modules; moduleIds findet nur Ordner mit module.ts', () => {
 		const dir = moduleDir('hash-a');
 		const before = contentHashOfDir(dir);
 		mkdirSync(join(dir, 'node_modules', 'x'), { recursive: true });
 		writeFileSync(join(dir, 'node_modules', 'x', 'index.js'), 'x');
 		expect(contentHashOfDir(dir)).toBe(before);
 		mkdirSync(join(tmp, 'mods', 'ohne-module-ts'), { recursive: true });
-		expect(moduleFolders(join(tmp, 'mods'))).toEqual(['hash-a']);
+		expect(moduleIds(join(tmp, 'mods'))).toEqual(['hash-a']);
 	});
 });
 

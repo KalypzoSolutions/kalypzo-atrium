@@ -21,7 +21,6 @@
 		"test": "ATRIUM_MODULES_DIR=tests/fixtures/modules bun scripts/test.mjs",
 		"test:unit": "ATRIUM_MODULES_DIR=tests/fixtures/modules bun scripts/test.mjs ./tests/unit",
 		"test:integration": "ATRIUM_MODULES_DIR=tests/fixtures/modules bun scripts/test.mjs ./tests/integration",
-		"test:core": "ATRIUM_MODULES_DIR=tests/fixtures/modules bun scripts/test.mjs",
 		"check:core": "ATRIUM_MODULES_DIR=tests/fixtures/modules bun run check",
 		"test:e2e": "playwright test",
 		"db:generate": "drizzle-kit generate",

@@ -12,11 +12,10 @@
  * - Drizzle selbst hasht Core-Migrationen über den Rohtext und vergleicht beim Migrieren NUR `created_at`
  *   (Journal `when`), nie den Hash. Der Hash wird nur für die Kompatibilitätsprüfung der Datensicherung genutzt.
  */
-import { createHash } from 'node:crypto';
+
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-
-const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
+import { sha256 } from '../crypto';
 
 /** CRLF → LF; sonst unverändert */
 export function normalizeMigrationSql(text: string): string {
