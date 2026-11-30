@@ -58,6 +58,36 @@ afterAll(async () => {
 });
 
 describe('Transport-Cache', () => {
+	it('eigener SMTP-Server (`smtp`): eigener Transport ohne Pool, Standard-Pool bleibt unberührt', async () => {
+		const sent: { from: string }[] = [];
+		const spy = vi.spyOn(nodemailer, 'createTransport').mockImplementation(
+			() =>
+				({
+					sendMail: async (m: { from: string }) => void sent.push(m),
+					close: () => undefined
+				}) as unknown as ReturnType<typeof nodemailer.createTransport>
+		);
+		const smtp = { host: 'mail.lager.test', port: 587, secure: false, user: 'lager', password: 'pw' };
+		await sendMail({ ...msg, from: 'lager@lager.test', smtp });
+		await sendMail({ ...msg, from: 'lager@lager.test', smtp });
+		expect(spy).toHaveBeenCalledTimes(2);
+		const options = spy.mock.calls[0]![0] as unknown as Record<string, unknown>;
+		expect(options).toMatchObject({
+			host: 'mail.lager.test',
+			port: 587,
+			requireTLS: true,
+			auth: { user: 'lager', pass: 'pw' }
+		});
+		expect(options.pool).toBeUndefined();
+		expect(sent[0]!.from).toBe('lager@lager.test');
+		// ohne Absender oder mit Benutzer ohne Passwort → Fehler, nichts gesendet
+		await expect(sendMail({ ...msg, smtp })).rejects.toThrow();
+		await expect(
+			sendMail({ ...msg, from: 'lager@lager.test', smtp: { ...smtp, password: '' } })
+		).rejects.toThrow();
+		expect(sent).toHaveLength(2);
+	});
+
 	it('erzeugt den gepoolten Transport einmal und baut ihn nach Einstellungsänderung neu', async () => {
 		const sent: unknown[] = [];
 		const closed: number[] = [];

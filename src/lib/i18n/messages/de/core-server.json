@@ -10,6 +10,7 @@
 		"htmlTooLong": "HTML zu lang",
 		"pdfAttachments": "Nur bis zu 3 PDF-Anhänge mit zusammen max. 5 MB",
 		"invalidMessageId": "Ungültige Message-ID",
+		"invalidSmtp": "Ungültiger SMTP-Server",
 		"messageAttachments": "Höchstens 10 Anhänge mit zusammen 20 MB; ausführbare Dateien sind nicht erlaubt"
 	},
 	"notSignedIn": "Nicht angemeldet",

@@ -10,6 +10,7 @@
 		"htmlTooLong": "HTML too long",
 		"pdfAttachments": "Only up to 3 PDF attachments with max. 5 MB in total",
 		"invalidMessageId": "Invalid Message-ID",
+		"invalidSmtp": "Invalid SMTP server",
 		"messageAttachments": "At most 10 attachments with 20 MB in total; executable files are not allowed"
 	},
 	"notSignedIn": "Not signed in",
