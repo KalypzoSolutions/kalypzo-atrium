@@ -78,7 +78,9 @@
 		"invalidFormat": "Ungültiges Seitenformat",
 		"invalidMargin": "Ungültiger Seitenrand",
 		"templateNotFound": "Vorlage nicht gefunden",
-		"unknownPart": "Unbekannter Bestandteil"
+		"unknownPart": "Unbekannter Bestandteil",
+		"customIdTaken": "Für diesen Namen ist keine freie Vorlagen-ID mehr verfügbar",
+		"customInvalid": "Die Vorlage ist ungültig (Elemente, Maße oder Bilder prüfen)"
 	},
 	"labels": {
 		"none": "Keine Etiketten ausgewählt",

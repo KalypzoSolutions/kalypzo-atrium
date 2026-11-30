@@ -185,7 +185,7 @@ const pdf = await core.pdf.labels(ctx, {
 
 ### Briefvorlagen
 
-Vorlagen mit festem Seitenlayout (Briefkopf, Falzmarken, Adressfeld, Fußzeile) liegen **im Code**, nicht in der DB:
+Vorlagen mit festem Seitenlayout (Briefkopf, Falzmarken, Adressfeld, Fußzeile) liegen **im Code**; eigene Vorlagen aus dem Online-Designer liegen in der DB (siehe unten):
 
 - `src/lib/server/core/pdf/templates/` – eine Datei je Vorlage, `export default` ein `PdfTemplate`; wird automatisch registriert.
 - `src/lib/server/core/pdf/parts/` – wiederverwendbare Bausteine (`briefkopf`, `falzmarken`, `adressfeld`, `fusszeile`).
@@ -200,6 +200,13 @@ Vorlagen mit festem Seitenlayout (Briefkopf, Falzmarken, Adressfeld, Fußzeile) 
 - Quer-Maße: Bildmarke und Name wie hochkant, Logo/Emblem bei x 263,7 mm (12,7 mm vom rechten Rand), Fußzeile mit Linie bei y 189,8 mm, x 25 mm, Breite 247 mm, Text als ein zentrierter Absatz; Textränder oben/rechts/unten/links 45/25/25/25 mm.
 - Admin-Ansicht „PDF-Vorlagen“: Vorlagen mit Seitenvorschau (`/admin/settings/pdf`, Bild über `GET /admin/settings/pdf/preview?template=<id>[&only=<teil>]`, Recht `core.pdf.manage`) – nur Ansicht. `describeTemplates()` (async) liefert die **wirksame** Vorlage je ID mit `orientation`, `origin` (Core oder Modul) und `replacesCore` (Badge „Ersetzt durch Modul: …“); Quer-Vorlagen werden mit 1123 × 794 px gerendert und als Karte mit Badge „Quer“ im Seitenverhältnis 297/210 gezeigt. `PreviewRenderer` hat die Signatur `(html, size)`.
 - Die Overlay-Elemente nutzen `position: fixed`; Chromium wiederholt sie im Druck auf jeder Seite.
+
+**Eigene Vorlagen (Online-Designer)**
+
+- Verwaltung → Einstellungen → PDF → „Neue Vorlage gestalten“ (`/admin/settings/pdf/designer/<id|new>`, Recht `core.pdf.manage`): Textfelder (Schrift Carlito/Serifenlos/Serif/Festbreite, Größe in pt, fett/kursiv, Farbe, Ausrichtung, Platzhalter `{organization}`, `{address}`, `{email}`, `{phone}`, `{title}`, `{date}`), Bilder (PNG/JPEG/WebP/GIF als Data-URL, je ≤ ca. 3 MB, zusammen ≤ ca. 6 MB), Linien und Kästen frei auf A4 (hoch/quer) platzieren; je Element „nur Seite 1“; Textränder für den Inhalt; optional Adressfeld + Falzmarken (nur hochkant). Vorschau des Entwurfs per `POST /admin/settings/pdf/designer/preview`.
+- Speicher: Tabelle `pdf_custom_template` (Migration 0015; `design` nach `pdfDesignSchema` in `$lib/pdf-designer/schema.ts`), gesichert im Bereich `core:settings`, Reset-Bereich „Einstellungen“ leert sie. Code `pdf/custom.ts` (`saveCustomTemplate`, `deleteCustomTemplate`, `buildCustomTemplate`; Audit `core.pdf.template_created|updated|deleted`).
+- Auflösung: Core/Modul-Vorlagen gehen vor; eine eigene Vorlage bekommt beim Anlegen eine freie ID aus dem Namen (nie eine Core-/Modul-ID oder ein Alias) und ist danach über `core.pdf.generate({ template: '<id>' })` und `core.pdf.listTemplates()` nutzbar (Liste aus einem Zwischenspeicher, aufgefrischt beim Start und bei Änderungen).
+- Rendern wie die Briefvorlagen (`letterCss`, `flowOpen`, `pageLayer` aus `parts/letter.ts`); alle Texte escaped, Farben/Maße vom Schema geprüft. Test `tests/integration/pdf-custom-templates.test.ts`.
 
 **Neue Vorlage hinzufügen**
 

@@ -16,7 +16,13 @@ import { errors } from '../errors';
 import { getSettings } from '../settings/service';
 import { readFileByIdUnchecked, upload } from '../storage';
 import { loadTemplates } from './load-templates';
-import { activeModuleHook, describeTemplates, listTemplates, resolveTemplate } from './resolve';
+import {
+	activeModuleHook,
+	describeTemplates,
+	isReservedTemplateId,
+	listTemplates,
+	resolveTemplate
+} from './resolve';
 import { sampleContent, sampleRecipient } from './sample';
 import {
 	escapeHtml,
@@ -27,9 +33,24 @@ import {
 	renderBlocks
 } from './templates';
 
+export {
+	buildCustomTemplate,
+	type CustomTemplateRecord,
+	deleteCustomTemplate,
+	getCustomTemplate,
+	listCustomTemplates,
+	saveCustomTemplate
+} from './custom';
 export type { EffectiveTemplateDescription } from './resolve';
 export type { PdfLayoutData, PdfTemplate, PdfTemplateInput };
-export { describeTemplates, escapeHtml, listTemplates, registerTemplate, resolveTemplate };
+export {
+	describeTemplates,
+	escapeHtml,
+	isReservedTemplateId,
+	listTemplates,
+	registerTemplate,
+	resolveTemplate
+};
 
 loadTemplates();
 
@@ -565,7 +586,8 @@ const PREVIEW_WIDTH = 794;
 const PREVIEW_HEIGHT = 1123;
 
 export interface PreviewOptions {
-	template: string;
+	/** ID oder fertige Vorlage (Entwurf im Online-Designer) */
+	template: string | PdfTemplate;
 	recipient?: string[];
 	only?: string;
 }
@@ -615,7 +637,10 @@ export function setPreviewRendererForTests(fn: PreviewRenderer | undefined): voi
 }
 
 export async function renderTemplatePreview(options: PreviewOptions): Promise<Uint8Array> {
-	const template = (await resolveTemplate(options.template))?.template;
+	const template =
+		typeof options.template === 'string'
+			? (await resolveTemplate(options.template))?.template
+			: options.template;
 	if (!template) throw errors.notFound(t('pdf.errors.templateNotFound'));
 	if (options.only !== undefined && !template.parts?.some((p) => p.id === options.only)) {
 		throw errors.badRequest(t('pdf.errors.unknownPart'));

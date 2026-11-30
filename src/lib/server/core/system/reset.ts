@@ -234,7 +234,11 @@ const CORE_AREAS: CoreAreaDef[] = [
 		label: 'reset.area.settings.label',
 		description: 'reset.area.settings.description',
 		// Marktplatz-Cache (Migration 0014) ist nur eine Kopie der öffentlichen Website und wird mit geleert
-		tables: [{ table: 'setting', where: () => settingsWhere() }, { table: 'marketplace_cache' }]
+		tables: [
+			{ table: 'setting', where: () => settingsWhere() },
+			{ table: 'marketplace_cache' },
+			{ table: 'pdf_custom_template' }
+		]
 	},
 	{
 		id: 'audit',

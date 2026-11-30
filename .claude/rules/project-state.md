@@ -483,6 +483,11 @@
   eigene OIDC-Anbieter, konfiguriert unter Einstellungen → Anmeldung (Recht `core.auth.manage`, privilegiert); Knöpfe auf der Login-Seite,
   „Verbundene Konten“ im Profil. Details `architecture.md` → „Anmeldung über externe Anbieter“, `docs/security.md`. Offen: Apple; echte Anbieter
   (Google/Microsoft …) nicht gegen echte Konten geprüft (nur Fake-IdP im Integrationstest und Weiterleitung zu GitHub im E2E).
+- **PDF-Vorlagen online gestalten (2026-11-30, Core-Migration 0015)**: Verwaltung → Einstellungen → PDF → „Neue Vorlage gestalten“: Textfelder
+  (4 Schriftarten, Größe, fett/kursiv, Farbe, Ausrichtung, Platzhalter), Bilder, Linien, Kästen per Ziehen/Größe ändern auf A4 hoch/quer, Textränder,
+  optional Adressfeld; Vorschau des Entwurfs, Speichern/Löschen, Vorlage danach wie jede andere per ID nutzbar. Details `docs/core-services.md` →
+  „Eigene Vorlagen“. Offen: kein Rückgängig/Mehrfachauswahl/Hilfslinien im Editor; keine Seitenzahlen als Platzhalter; Liberation-Schriften nur im
+  Container sicher vorhanden (lokal Ersatzschrift); E2E-Test fehlt (nur Integrationstest + manueller Browser-Durchlauf).
 
 ## Entscheidungen des Nutzers (nicht ungefragt ändern)
 - Externe Anmeldung (2026-11-30): Konten legt weiter nur die Verwaltung an; Anbieter-Login verknüpft beim ersten Login per bestätigter E-Mail;

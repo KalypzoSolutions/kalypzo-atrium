@@ -24,7 +24,10 @@
 		letterhead: boolean;
 		orientation: 'portrait' | 'landscape';
 		parts: Part[];
-		origin: { type: 'core' } | { type: 'module'; moduleId: string; moduleName: string };
+		origin:
+			| { type: 'core' }
+			| { type: 'custom' }
+			| { type: 'module'; moduleId: string; moduleName: string };
 		replacesCore: boolean;
 	}
 
@@ -81,6 +84,9 @@
 			{/if}
 			{#if landscape}
 				<Badge variant="outline">{t('admin-pdf.card.landscape')}</Badge>
+			{/if}
+			{#if info.origin.type === 'custom'}
+				<Badge variant="info">{t('admin-pdf.card.custom')}</Badge>
 			{/if}
 			{#if info.origin.type === 'module'}
 				<Badge variant="outline">
@@ -188,12 +194,19 @@
 			</div>
 		{/if}
 
-		<Button
-			variant="outline"
-			href={`/admin/settings/pdf/test?template=${encodeURIComponent(info.id)}`}
-			data-sveltekit-reload
-		>
-			{t('admin-pdf.card.downloadSample')}
-		</Button>
+		<div class="flex flex-wrap gap-2">
+			{#if info.origin.type === 'custom'}
+				<Button href={`/admin/settings/pdf/designer/${encodeURIComponent(info.id)}`}>
+					{t('admin-pdf.card.edit')}
+				</Button>
+			{/if}
+			<Button
+				variant="outline"
+				href={`/admin/settings/pdf/test?template=${encodeURIComponent(info.id)}`}
+				data-sveltekit-reload
+			>
+				{t('admin-pdf.card.downloadSample')}
+			</Button>
+		</div>
 	</Card.Content>
 </Card.Root>

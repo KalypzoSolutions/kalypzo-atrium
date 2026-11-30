@@ -38,13 +38,16 @@
 	</Card.Root>
 
 	<section class="space-y-4">
-		<div>
-			<h2 class="text-section">{t('admin-pdf.templates.title')}</h2>
-			<p class="text-sm text-muted-foreground">
-				{t('admin-pdf.templates.descriptionBefore')}<code class="font-mono text-xs"
-					>src/lib/server/core/pdf/templates/</code
-				>{t('admin-pdf.templates.descriptionAfter')}
-			</p>
+		<div class="flex flex-wrap items-start justify-between gap-3">
+			<div>
+				<h2 class="text-section">{t('admin-pdf.templates.title')}</h2>
+				<p class="text-sm text-muted-foreground">
+					{t('admin-pdf.templates.descriptionBefore')}<code class="font-mono text-xs"
+						>src/lib/server/core/pdf/templates/</code
+					>{t('admin-pdf.templates.descriptionAfter')}
+				</p>
+			</div>
+			<Button href="/admin/settings/pdf/designer/new">{t('admin-pdf.templates.create')}</Button>
 		</div>
 		<div class="grid gap-6 lg:grid-cols-2">
 			{#each data.templateInfo as info (info.id)}

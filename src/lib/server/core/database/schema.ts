@@ -558,3 +558,17 @@ export const marketplaceCache = pgTable('marketplace_cache', {
 	lastAttemptAt: timestamp('last_attempt_at', { withTimezone: true }),
 	lastError: text('last_error')
 });
+
+/**
+ * Eigene PDF-Vorlagen aus dem Online-Designer (Migration 0015). `id` ist die Vorlagen-ID (wie Core-Vorlagen),
+ * `design` folgt `pdfDesignSchema` (`$lib/pdf-designer/schema.ts`). Gesichert in `core:settings`.
+ */
+export const pdfCustomTemplate = pgTable('pdf_custom_template', {
+	id: id(),
+	label: text('label').notNull(),
+	description: text('description').notNull().default(''),
+	design: jsonb('design').$type<unknown>().notNull(),
+	createdAt: createdAt(),
+	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+	updatedBy: text('updated_by')
+});

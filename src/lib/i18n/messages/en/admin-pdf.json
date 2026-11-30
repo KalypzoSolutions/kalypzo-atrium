@@ -11,7 +11,8 @@
 	"templates": {
 		"title": "Templates",
 		"descriptionBefore": "Templates are defined in code (",
-		"descriptionAfter": ") or come from active modules, which can replace a template with the same ID. You can only view them here; new templates are added as files in the code."
+		"descriptionAfter": ") or come from active modules, which can replace a template with the same ID. You design your own templates online in the designer.",
+		"create": "Design new template"
 	},
 	"test": {
 		"title": "Test PDF",
@@ -34,7 +35,9 @@
 		"position": "x {x} mm, y {y} mm",
 		"size": "{width} × {height} mm",
 		"onlyThisPart": "Only this part",
-		"downloadSample": "Download sample PDF"
+		"downloadSample": "Download sample PDF",
+		"custom": "Custom template",
+		"edit": "Edit"
 	},
 	"testDocumentTitle": "Test document",
 	"errors": {
@@ -42,5 +45,99 @@
 		"forbidden": "No permission",
 		"invalidTemplate": "Invalid template",
 		"invalidPart": "Invalid component"
+	},
+	"designer": {
+		"newTitle": "New PDF template",
+		"description": "Add elements, drag them into place on the page and adjust them on the right. Sizes in mm, 0.5 mm grid.",
+		"back": "Back",
+		"delete": "Delete",
+		"preview": "Preview",
+		"save": "Save",
+		"saving": "Saving …",
+		"toolbar": "Add elements",
+		"addText": "Text box",
+		"addImage": "Image",
+		"addLine": "Line",
+		"addRect": "Box",
+		"contentArea": "Content area",
+		"addressField": "Address field",
+		"hint": "Tip: arrow keys move the selected element by 0.5 mm (5 mm with Shift), Delete removes it. The dashed area is where the document content goes.",
+		"types": {
+			"text": "Text box",
+			"image": "Image",
+			"line": "Line",
+			"rect": "Box"
+		},
+		"width": "Width",
+		"height": "Height",
+		"text": "Text",
+		"placeholders": "Placeholders (replaced when generating):",
+		"placeholder": {
+			"organization": "Organisation name",
+			"address": "Organisation address",
+			"email": "Organisation email",
+			"phone": "Organisation phone",
+			"title": "Document title",
+			"date": "Creation date"
+		},
+		"font": "Font",
+		"fonts": {
+			"carlito": "Carlito (like Calibri)",
+			"sans": "Sans serif (like Arial)",
+			"serif": "Serif (like Times)",
+			"mono": "Monospace (like Courier)"
+		},
+		"size": "Font size (pt)",
+		"alignLabel": "Alignment",
+		"align": {
+			"left": "Left",
+			"center": "Centre",
+			"right": "Right"
+		},
+		"color": "Text colour",
+		"bold": "Bold",
+		"italic": "Italic",
+		"fit": "Fit",
+		"fitContain": "Show whole image",
+		"fitCover": "Fill the box",
+		"replaceImage": "Replace image",
+		"direction": "Direction",
+		"horizontal": "Horizontal",
+		"vertical": "Vertical",
+		"stroke": "Line width (mm)",
+		"lineColor": "Line colour",
+		"fill": "Fill",
+		"radius": "Corner radius (mm)",
+		"firstPageOnly": "First page only",
+		"forward": "Bring forward",
+		"backward": "Send backward",
+		"removeElement": "Remove element",
+		"templateSettings": "Template",
+		"name": "Name",
+		"templateDescription": "Description",
+		"idLabel": "ID:",
+		"orientation": "Page orientation",
+		"portrait": "A4 portrait",
+		"landscape": "A4 landscape",
+		"withAddress": "Address field and fold marks (window envelope, portrait only)",
+		"margins": "Text margins (mm)",
+		"margin": {
+			"top": "Top",
+			"right": "Right",
+			"bottom": "Bottom",
+			"left": "Left"
+		},
+		"defaultText": "New text",
+		"imageType": "Only PNG, JPEG, WebP or GIF",
+		"imageTooLarge": "The image is too large (about 3 MB at most)",
+		"nameRequired": "Please give the template a name.",
+		"saveFailed": "Saving failed",
+		"saved": "Template saved",
+		"deleted": "Template deleted",
+		"previewFailed": "The preview could not be created",
+		"previewDescription": "First page with sample content, as the PDF will be generated.",
+		"previewLoading": "Creating preview …",
+		"deleteTitle": "Delete template?",
+		"deleteDescription": "“{name}” will be deleted permanently. Documents that use this template will fail afterwards."
 	}
 }
