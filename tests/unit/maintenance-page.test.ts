@@ -3,11 +3,14 @@ import { maintenanceResponse, UPDATE_REFRESH_SEC } from '$lib/server/core/system
 
 const page = async (
 	reason: 'manual' | 'update',
-	o: { message?: string; showLogin?: boolean; systemName?: string } = {}
+	o: { message?: string; loginHref?: string | null; systemName?: string } = {}
 ) => {
 	const res = maintenanceResponse(
 		{ active: true, reason, message: o.message ?? '' },
-		{ systemName: o.systemName ?? 'Testsystem', showLogin: o.showLogin ?? true }
+		{
+			systemName: o.systemName ?? 'Testsystem',
+			loginHref: o.loginHref === undefined ? '/login' : o.loginHref
+		}
 	);
 	return { res, html: await res.text() };
 };
@@ -32,7 +35,7 @@ describe('Wartungsseite', () => {
 	});
 
 	it('ohne Login-Link (bereits angemeldet) keine Fußzeile', async () => {
-		const { html } = await page('manual', { showLogin: false });
+		const { html } = await page('manual', { loginHref: null });
 		expect(html).not.toContain('<footer>');
 		expect(html).not.toContain('href="/login"');
 	});

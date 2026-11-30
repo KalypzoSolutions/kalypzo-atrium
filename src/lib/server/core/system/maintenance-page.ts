@@ -58,7 +58,8 @@ footer a:focus-visible{outline:2px solid currentColor;outline-offset:4px;border-
  */
 export function maintenanceResponse(
 	state: MaintenanceState,
-	opts: { systemName: string; showLogin: boolean }
+	/** `loginHref`: Ziel des Anmeldelinks in der Fußzeile, `null` = keine Fußzeile (schon angemeldet) */
+	opts: { systemName: string; loginHref: string | null }
 ): Response {
 	const update = state.reason === 'update';
 	const system = esc(opts.systemName);
@@ -69,8 +70,8 @@ export function maintenanceResponse(
 		})
 	);
 	const note = state.message ? `<p class="note">${esc(state.message)}</p>` : '';
-	const footer = opts.showLogin
-		? `<footer><span>${esc(t('maintenance.mode.staffQuestion'))}</span><a href="/login">${esc(
+	const footer = opts.loginHref
+		? `<footer><span>${esc(t('maintenance.mode.staffQuestion'))}</span><a href="${esc(opts.loginHref)}">${esc(
 				t('maintenance.mode.staffLogin')
 			)}${ARROW}</a></footer>`
 		: '';

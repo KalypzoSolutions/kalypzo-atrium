@@ -50,6 +50,11 @@ const MAINTENANCE_OPEN_PREFIXES = [
 ];
 
 /** Wartungsseite (bzw. JSON für Client-Navigationen), wenn die Person nicht hinein darf – sonst `null` */
+/** Anmeldeseite mit Rücksprung auf die angefragte Seite (ohne bei `/`) */
+function loginTarget(url: URL): string {
+	return `/login${url.pathname !== '/' ? `?redirectTo=${encodeURIComponent(url.pathname + url.search)}` : ''}`;
+}
+
 async function maintenanceGate(event: Parameters<Handle>[0]['event']): Promise<Response | null> {
 	const path = event.url.pathname;
 	if (PUBLIC_PAGES.includes(path) || MAINTENANCE_OPEN_PREFIXES.some((p) => path.startsWith(p))) {
@@ -67,7 +72,8 @@ async function maintenanceGate(event: Parameters<Handle>[0]['event']): Promise<R
 	}
 	return maintenanceResponse(state, {
 		systemName: String(systemName || 'Kalypzo Atrium'),
-		showLogin: !event.locals.user
+		// Nicht angemeldet: Link zur Anmeldung mit Rücksprung; angemeldet ohne Recht: kein Link (führte nur hierher zurück)
+		loginHref: event.locals.user ? null : loginTarget(event.url)
 	});
 }
 
@@ -171,13 +177,12 @@ const guard: Handle = async ({ event, resolve }) => {
 		// Alte Verwaltungs-URLs (Lesezeichen) auf `/admin/…` umleiten, Query bleibt erhalten
 		const moved = legacyAdminRedirect(path);
 		if (moved) throw redirect(308, moved + event.url.search);
+		// Wartungsmodus (von Hand oder während des Neukompilierens nach einem Core-Update) – VOR der Login-Umleitung,
+		// damit auch nicht angemeldete Besucher*innen die Wartungsseite sehen statt nur die Anmeldeseite
+		const blocked = await maintenanceGate(event);
+		if (blocked) return blocked;
 		const isPublic = PUBLIC_PAGES.includes(path) || PUBLIC_PREFIXES.some((p) => path.startsWith(p));
-		if (!event.locals.user && !isPublic) {
-			throw redirect(
-				303,
-				`/login${path !== '/' ? `?redirectTo=${encodeURIComponent(path + event.url.search)}` : ''}`
-			);
-		}
+		if (!event.locals.user && !isPublic) throw redirect(303, loginTarget(event.url));
 		// Von der Verwaltung gesetztes Passwort: zuerst selbst ändern (nicht während „Als Person handeln“)
 		if (
 			event.locals.user &&
@@ -189,9 +194,6 @@ const guard: Handle = async ({ event, resolve }) => {
 		) {
 			throw redirect(303, '/profile?tab=security&mustChange=1');
 		}
-		// Wartungsmodus (von Hand oder während des Neukompilierens nach einem Core-Update)
-		const blocked = await maintenanceGate(event);
-		if (blocked) return blocked;
 		// Moduloberfläche (auch eingebettet): deaktivierte Module sind nicht erreichbar. Ausnahme: Module, die nach einem
 		// Core-Update gerade neu kompiliert werden – deren Seiten-Load antwortet 503 mit Hinweis (Fehlerseite im Layout)
 		const m = /^\/(?:modules|p|embed)\/([^/]+)/.exec(path);
