@@ -287,11 +287,11 @@ const ORIGIN_MM = { left: 0, top: 0 };
  * Öffnet den Textfluss: Tabelle, deren `thead`/`tfoot` auf jeder Seite den oberen/unteren Rand
  * reservieren. Bewusst nicht geschlossen; der HTML-Parser schließt sie am Dokumentende.
  */
-function flowOpen(m: LetterGeometry['textMargin']): string {
+export function flowOpen(m: LetterGeometry['textMargin']): string {
 	return `<table class="letter-flow"><thead><tr><td class="letter-gap" style="height:${mm(m.top)}"></td></tr></thead><tfoot><tr><td class="letter-gap" style="height:${mm(m.bottom)}"></td></tr></tfoot><tbody><tr><td class="letter-text">`;
 }
 /** Der Text beginnt auf Seite 1 bei ca. 108 mm (Seitenrand oben 45 mm). */
-const TEXT_START_MM = 108;
+export const TEXT_START_MM = 108;
 
 export interface LetterTemplateOptions {
 	id: string;
@@ -331,20 +331,7 @@ export function createLetterTemplate(options: LetterTemplateOptions): PdfTemplat
 		source: options.source,
 		parts,
 		page: { format: 'A4', orientation, margins: LETTER_MARGINS },
-		css: (d: PdfLayoutData) =>
-			carlitoFontFaceCss() +
-			baseCss(d, '11pt') +
-			`body { font-family: ${CARLITO_STACK}; }
-			.letter-flow { border-collapse: collapse; width: 100%; margin: 0; }
-			.letter-flow > thead > tr > td.letter-gap,
-			.letter-flow > tfoot > tr > td.letter-gap,
-			.letter-flow > tbody > tr > td.letter-text { border: 0; background: none; padding: 0; }
-			.letter-flow > tbody > tr > td.letter-text { padding: 0 ${mm(margin.right)} 0 ${mm(margin.left)}; }
-			h1, h2, h3 { color: #111827; }
-			h1 { font-size: 1.3em; font-weight: 700; margin: 1.4em 0 .7em; }
-				h1.doc-title { margin: 0 0 .9em; }
-				h2 { font-size: 1.15em; font-weight: 700; margin: 1.5em 0 .5em; }
-				h3 { font-size: 1em; font-weight: 700; margin: 1.2em 0 .4em; }`,
+		css: (d: PdfLayoutData) => letterCss(d, margin),
 		header: () => '<span></span>',
 		footer: () => '<span></span>',
 		overlay: (d: PdfLayoutData, input?: PdfTemplateInput) => {
@@ -367,11 +354,32 @@ export function createLetterTemplate(options: LetterTemplateOptions): PdfTemplat
 				pageLayer(firstPage, ORIGIN_MM, false)
 			);
 		},
-		titleBlock: (d: PdfLayoutData) => {
-			const spacer = options.withAddress
-				? `<div style="height:${TEXT_START_MM - margin.top}mm;"></div>`
-				: '';
-			return `${spacer}<h1 class="doc-title">${escapeHtml(d.title)}</h1>`;
-		}
+		titleBlock: (d: PdfLayoutData) => letterTitle(d, options.withAddress, margin.top)
 	};
+}
+
+/** Überschrift des Dokuments; mit Adressfeld beginnt der Text erst unter dem Fenster (`TEXT_START_MM`). */
+export function letterTitle(d: PdfLayoutData, withAddress: boolean, marginTop: number): string {
+	const gap = TEXT_START_MM - marginTop;
+	const spacer = withAddress && gap > 0 ? `<div style="height:${gap}mm;"></div>` : '';
+	return `${spacer}<h1 class="doc-title">${escapeHtml(d.title)}</h1>`;
+}
+
+/** Druck-CSS der Briefvorlagen (Carlito, Textfluss mit Rändern aus `flowOpen`). */
+export function letterCss(d: PdfLayoutData, margin: LetterGeometry['textMargin']): string {
+	return (
+		carlitoFontFaceCss() +
+		baseCss(d, '11pt') +
+		`body { font-family: ${CARLITO_STACK}; }
+			.letter-flow { border-collapse: collapse; width: 100%; margin: 0; }
+			.letter-flow > thead > tr > td.letter-gap,
+			.letter-flow > tfoot > tr > td.letter-gap,
+			.letter-flow > tbody > tr > td.letter-text { border: 0; background: none; padding: 0; }
+			.letter-flow > tbody > tr > td.letter-text { padding: 0 ${mm(margin.right)} 0 ${mm(margin.left)}; }
+			h1, h2, h3 { color: #111827; }
+			h1 { font-size: 1.3em; font-weight: 700; margin: 1.4em 0 .7em; }
+				h1.doc-title { margin: 0 0 .9em; }
+				h2 { font-size: 1.15em; font-weight: 700; margin: 1.5em 0 .5em; }
+				h3 { font-size: 1em; font-weight: 700; margin: 1.2em 0 .4em; }`
+	);
 }

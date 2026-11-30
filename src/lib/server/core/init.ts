@@ -10,6 +10,7 @@ import { syncInstallsFromLock } from './modules/install/manage';
 import { reconcileInstallEvents } from './modules/install/supervisor-link';
 import { loadBuiltInModules } from './modules/load';
 import { syncModules } from './modules/service';
+import { refreshCustomTemplateCache } from './pdf/custom';
 import { seedSettingsFromEnv } from './settings/env-seed';
 import { getSetting } from './settings/service';
 // Host-Registry für separat kompilierte Modul-Bundles (nur Lazy-Loader, lädt beim Import nichts)
@@ -50,6 +51,10 @@ export function initCore(opts: { migrate?: boolean } = {}): Promise<void> {
 		const seeded = await seedSettingsFromEnv();
 		if (seeded.length)
 			console.info(`[core] Einstellungen aus Umgebung vorbelegt: ${seeded.join(', ')}`);
+		// Eigene PDF-Vorlagen für `core.pdf.listTemplates` (synchron) vorladen
+		await refreshCustomTemplateCache().catch((err) =>
+			console.error('[core] Eigene PDF-Vorlagen konnten nicht geladen werden:', err)
+		);
 		// Anmelde-Anbieter (Google, OIDC …) vor der ersten Anmeldung laden
 		await reloadAuthProviders();
 	})().catch((err) => {

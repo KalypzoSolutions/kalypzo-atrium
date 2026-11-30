@@ -2,13 +2,15 @@
  * Wirksame PDF-Vorlagen: Core-Vorlagen (`pdf/templates/*.ts`, `default`, `compact`) plus Vorlagen aus Modulen
  * (`ModuleDefinition.pdfTemplates`). Eine Modul-Vorlage mit der ID einer Core-Vorlage **ersetzt** diese, solange
  * das Modul aktiv ist (bei mehreren: das erste in Ladereihenfolge); eigene IDs gelten nur bei aktivem Modul.
- * Alte IDs (`stamm-brief` …) werden über `TEMPLATE_ALIASES` aufgelöst.
+ * Alte IDs (`stamm-brief` …) werden über `TEMPLATE_ALIASES` aufgelöst. Eigene Vorlagen aus dem Online-Designer
+ * (`custom.ts`) haben immer eine freie ID und kommen zuletzt.
  */
 
 import { localized } from '$lib/i18n';
 import { allDefinitions } from '../modules/registry';
 import { enabledModuleIds } from '../modules/state';
 import type { ModuleDefinition } from '../modules/types';
+import { buildCustomTemplate, cachedCustomTemplates, getCustomTemplate } from './custom';
 import {
 	canonicalTemplateId,
 	coreTemplates,
@@ -21,9 +23,11 @@ import {
 
 export interface ResolvedTemplate {
 	template: PdfTemplate;
-	/** Modul, das die Vorlage liefert (`null` = Core) */
+	/** Modul, das die Vorlage liefert (`null` = Core oder eigene Vorlage) */
 	moduleId: string | null;
 	moduleName: string | null;
+	/** Eigene Vorlage aus dem Online-Designer */
+	custom?: boolean;
 }
 
 function moduleTemplates(): { moduleId: string; moduleName: string; template: PdfTemplate }[] {
@@ -59,7 +63,20 @@ export async function resolveTemplate(id: string): Promise<ResolvedTemplate | un
 		if (hit) return { template: hit.template, moduleId: hit.moduleId, moduleName: hit.moduleName };
 	}
 	const core = getTemplate(canonical);
-	return core ? { template: core, moduleId: null, moduleName: null } : undefined;
+	if (core) return { template: core, moduleId: null, moduleName: null };
+	const own = await getCustomTemplate(canonical).catch(() => null);
+	return own
+		? { template: buildCustomTemplate(own), moduleId: null, moduleName: null, custom: true }
+		: undefined;
+}
+
+/** ID schon von Core, Alias oder einem Modul belegt (eigene Vorlagen dürfen sie nicht nutzen) */
+export function isReservedTemplateId(id: string): boolean {
+	return (
+		canonicalTemplateId(id) !== id ||
+		!!getTemplate(id) ||
+		moduleTemplates().some((m) => m.template.id === id)
+	);
 }
 
 /**
@@ -77,12 +94,18 @@ export function listTemplates(): { id: string; label: string }[] {
 		seen.add(m.template.id);
 		out.push({ id: m.template.id, label: localizeTemplateText(m.template.label) });
 	}
+	for (const c of cachedCustomTemplates()) {
+		if (!seen.has(c.id)) out.push(c);
+	}
 	return out;
 }
 
 export interface EffectiveTemplateDescription extends TemplateDescription {
 	/** Herkunft der wirksamen Vorlage */
-	origin: { type: 'core' } | { type: 'module'; moduleId: string; moduleName: string };
+	origin:
+		| { type: 'core' }
+		| { type: 'custom' }
+		| { type: 'module'; moduleId: string; moduleName: string };
 	/** `true`: ersetzt eine Core-Vorlage gleicher ID */
 	replacesCore: boolean;
 }
@@ -92,7 +115,8 @@ export async function describeTemplates(): Promise<EffectiveTemplateDescription[
 	const ids = [
 		...new Set([
 			...coreTemplates().map((tpl) => tpl.id),
-			...moduleTemplates().map((m) => m.template.id)
+			...moduleTemplates().map((m) => m.template.id),
+			...cachedCustomTemplates().map((c) => c.id)
 		])
 	];
 	const out: EffectiveTemplateDescription[] = [];
@@ -101,8 +125,9 @@ export async function describeTemplates(): Promise<EffectiveTemplateDescription[
 		if (!r) continue;
 		out.push({
 			...describeTemplate(r.template),
-			origin:
-				r.moduleId && r.moduleName
+			origin: r.custom
+				? { type: 'custom' }
+				: r.moduleId && r.moduleName
 					? { type: 'module', moduleId: r.moduleId, moduleName: r.moduleName }
 					: { type: 'core' },
 			replacesCore: !!r.moduleId && !!getTemplate(id)

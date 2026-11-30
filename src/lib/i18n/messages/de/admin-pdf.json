@@ -11,7 +11,8 @@
 	"templates": {
 		"title": "Vorlagen",
 		"descriptionBefore": "Vorlagen sind fest im Code hinterlegt (",
-		"descriptionAfter": ") oder kommen aus aktiven Modulen, die eine Vorlage gleicher ID ersetzen können. Hier kannst du sie nur ansehen; neue Vorlagen werden als Datei im Code ergänzt."
+		"descriptionAfter": ") oder kommen aus aktiven Modulen, die eine Vorlage gleicher ID ersetzen können. Eigene Vorlagen gestaltest du online im Designer.",
+		"create": "Neue Vorlage gestalten"
 	},
 	"test": {
 		"title": "Test-PDF",
@@ -34,7 +35,9 @@
 		"position": "x {x} mm, y {y} mm",
 		"size": "{width} × {height} mm",
 		"onlyThisPart": "Nur dieser Teil",
-		"downloadSample": "Beispiel-PDF herunterladen"
+		"downloadSample": "Beispiel-PDF herunterladen",
+		"custom": "Eigene Vorlage",
+		"edit": "Bearbeiten"
 	},
 	"testDocumentTitle": "Test-Dokument",
 	"errors": {
@@ -42,5 +45,99 @@
 		"forbidden": "Keine Berechtigung",
 		"invalidTemplate": "Ungültige Vorlage",
 		"invalidPart": "Ungültiger Bestandteil"
+	},
+	"designer": {
+		"newTitle": "Neue PDF-Vorlage",
+		"description": "Füge Elemente hinzu, ziehe sie auf der Seite zurecht und passe sie rechts an. Maße in mm, Raster 0,5 mm.",
+		"back": "Zurück",
+		"delete": "Löschen",
+		"preview": "Vorschau",
+		"save": "Speichern",
+		"saving": "Speichert …",
+		"toolbar": "Elemente hinzufügen",
+		"addText": "Textfeld",
+		"addImage": "Bild",
+		"addLine": "Linie",
+		"addRect": "Kasten",
+		"contentArea": "Textbereich",
+		"addressField": "Adressfeld",
+		"hint": "Tipp: Pfeiltasten verschieben das gewählte Element um 0,5 mm (mit Umschalt 5 mm), Entf löscht es. Der gestrichelte Bereich ist der Platz für den Dokumentinhalt.",
+		"types": {
+			"text": "Textfeld",
+			"image": "Bild",
+			"line": "Linie",
+			"rect": "Kasten"
+		},
+		"width": "Breite",
+		"height": "Höhe",
+		"text": "Text",
+		"placeholders": "Platzhalter (werden beim Erzeugen ersetzt):",
+		"placeholder": {
+			"organization": "Name der Organisation",
+			"address": "Anschrift der Organisation",
+			"email": "E-Mail der Organisation",
+			"phone": "Telefon der Organisation",
+			"title": "Titel des Dokuments",
+			"date": "Erstellungsdatum"
+		},
+		"font": "Schriftart",
+		"fonts": {
+			"carlito": "Carlito (wie Calibri)",
+			"sans": "Serifenlos (wie Arial)",
+			"serif": "Serif (wie Times)",
+			"mono": "Festbreite (wie Courier)"
+		},
+		"size": "Schriftgröße (pt)",
+		"alignLabel": "Ausrichtung",
+		"align": {
+			"left": "Links",
+			"center": "Zentriert",
+			"right": "Rechts"
+		},
+		"color": "Schriftfarbe",
+		"bold": "Fett",
+		"italic": "Kursiv",
+		"fit": "Einpassen",
+		"fitContain": "Ganz zeigen",
+		"fitCover": "Fläche füllen",
+		"replaceImage": "Bild ersetzen",
+		"direction": "Richtung",
+		"horizontal": "Waagerecht",
+		"vertical": "Senkrecht",
+		"stroke": "Linienstärke (mm)",
+		"lineColor": "Linienfarbe",
+		"fill": "Füllung",
+		"radius": "Eckenradius (mm)",
+		"firstPageOnly": "Nur auf der ersten Seite",
+		"forward": "Nach vorn",
+		"backward": "Nach hinten",
+		"removeElement": "Element entfernen",
+		"templateSettings": "Vorlage",
+		"name": "Name",
+		"templateDescription": "Beschreibung",
+		"idLabel": "ID:",
+		"orientation": "Ausrichtung der Seite",
+		"portrait": "A4 hochkant",
+		"landscape": "A4 quer",
+		"withAddress": "Adressfeld und Falzmarken (Fensterumschlag, nur hochkant)",
+		"margins": "Textränder (mm)",
+		"margin": {
+			"top": "Oben",
+			"right": "Rechts",
+			"bottom": "Unten",
+			"left": "Links"
+		},
+		"defaultText": "Neuer Text",
+		"imageType": "Nur PNG, JPEG, WebP oder GIF",
+		"imageTooLarge": "Das Bild ist zu groß (höchstens ca. 3 MB)",
+		"nameRequired": "Bitte gib der Vorlage einen Namen.",
+		"saveFailed": "Speichern fehlgeschlagen",
+		"saved": "Vorlage gespeichert",
+		"deleted": "Vorlage gelöscht",
+		"previewFailed": "Vorschau konnte nicht erzeugt werden",
+		"previewDescription": "Erste Seite mit Beispielinhalt, so wie das PDF erzeugt wird.",
+		"previewLoading": "Vorschau wird erzeugt …",
+		"deleteTitle": "Vorlage löschen?",
+		"deleteDescription": "„{name}“ wird endgültig gelöscht. Dokumente, die diese Vorlage verwenden, schlagen danach fehl."
 	}
 }

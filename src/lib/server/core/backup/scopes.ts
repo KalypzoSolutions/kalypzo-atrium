@@ -64,7 +64,8 @@ const CORE_SCOPES: Record<CoreScopeKey, CoreScopeDef> = {
 		tables: [
 			{ table: 'setting', where: `scope_id = ''` },
 			{ table: 'module_install' },
-			{ table: 'module_install_event' }
+			{ table: 'module_install_event' },
+			{ table: 'pdf_custom_template' }
 		]
 	},
 	'core:audit': {

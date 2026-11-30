@@ -31,3 +31,5 @@ paths: ["src/lib/server/core/pdf/**", "modules/ep-stamm/**"]
   Test `tests/unit/pdf-rich-text.test.ts`. Neue erlaubte Tags/Styles nur dort ergänzen und testen.
 - Keine externen Requests (Schriften/Bilder als Data-URL oder lokale Assets).
 - Neue Vorlage: Test ergänzen, Doku in `docs/core-services.md` (Abschnitt Briefvorlagen) aktuell halten.
+- **Eigene Vorlagen** (Online-Designer `/admin/settings/pdf/designer`, Tabelle `pdf_custom_template`, `pdf/custom.ts`, Schema `$lib/pdf-designer/schema.ts`):
+  Elemente Text/Bild/Linie/Kasten in mm, Bilder nur als Data-URL, Rendern über `letterCss`/`flowOpen`/`pageLayer`. Neue Elementart = Schema + `elementHtml` + Editor + Test `pdf-custom-templates.test.ts`.

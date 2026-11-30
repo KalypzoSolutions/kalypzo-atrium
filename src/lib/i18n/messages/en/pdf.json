@@ -78,7 +78,9 @@
 		"invalidFormat": "Invalid page format",
 		"invalidMargin": "Invalid page margin",
 		"templateNotFound": "Template not found",
-		"unknownPart": "Unknown component"
+		"unknownPart": "Unknown component",
+		"customIdTaken": "No free template ID is available for this name",
+		"customInvalid": "The template is invalid (check elements, sizes or images)"
 	},
 	"labels": {
 		"none": "No labels selected",
