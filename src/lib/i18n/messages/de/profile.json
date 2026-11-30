@@ -48,7 +48,11 @@
 		"avatarRequired": "Bitte ein Bild auswählen.",
 		"avatarTooLarge": "Das Bild darf höchstens 2 MB groß sein",
 		"avatarSaveFailed": "Profilbild konnte nicht gespeichert werden.",
-		"avatarRemoveFailed": "Profilbild konnte nicht entfernt werden."
+		"avatarRemoveFailed": "Profilbild konnte nicht entfernt werden.",
+		"providerUnknown": "Unbekannter Anbieter",
+		"providerLinkFailed": "Verbinden fehlgeschlagen.",
+		"providerUnlinkFailed": "Trennen fehlgeschlagen.",
+		"providerLastLogin": "Das ist dein einziger Anmeldeweg. Setze zuerst ein Passwort oder verbinde einen weiteren Anbieter."
 	},
 	"success": {
 		"passwordChanged": "Passwort wurde geändert.",
@@ -62,7 +66,8 @@
 		"nameSaved": "Name wurde gespeichert.",
 		"emailChangeRequested": "Wir haben einen Bestätigungslink an die neue Adresse gesendet. Die Adresse ändert sich erst nach Klick auf den Link (1 Stunde gültig).",
 		"avatarSaved": "Profilbild wurde gespeichert.",
-		"avatarRemoved": "Profilbild wurde entfernt."
+		"avatarRemoved": "Profilbild wurde entfernt.",
+		"providerUnlinked": "Konto getrennt"
 	},
 	"account": {
 		"memberSince": "Mitglied seit",
@@ -137,7 +142,15 @@
 		"revokeAllConfirm": "Alle beenden",
 		"mustChangeTitle": "Bitte neues Passwort festlegen",
 		"mustChangeText": "Dein Passwort wurde von der Verwaltung gesetzt. Lege jetzt ein eigenes fest, um weiterzumachen.",
-		"impersonatingText": "Während die Verwaltung als diese Person handelt, sind Passwort, 2FA und Sitzungen gesperrt."
+		"impersonatingText": "Während die Verwaltung als diese Person handelt, sind Passwort, 2FA und Sitzungen gesperrt.",
+		"linkedAccounts": "Verbundene Konten",
+		"linkedAccountsDescription": "Melde dich zusätzlich über diese Anbieter an.",
+		"noLinkedAccounts": "Noch kein Konto verbunden.",
+		"linkedSince": "Verbunden seit {date}",
+		"linkWith": "Mit {name} verbinden",
+		"unlink": "Trennen",
+		"unlinkTitle": "{name} trennen?",
+		"unlinkDescription": "Du kannst dich danach nicht mehr über diesen Anbieter anmelden."
 	},
 	"appearance": {
 		"light": "Hell",

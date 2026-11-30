@@ -1,4 +1,5 @@
 import { registerCoreApi } from './api/endpoints';
+import { reloadAuthProviders } from './auth/providers';
 import { bootstrapAdmin } from './auth/users';
 import { getDb } from './database/client';
 import { runCoreMigrations } from './database/migrate';
@@ -49,6 +50,8 @@ export function initCore(opts: { migrate?: boolean } = {}): Promise<void> {
 		const seeded = await seedSettingsFromEnv();
 		if (seeded.length)
 			console.info(`[core] Einstellungen aus Umgebung vorbelegt: ${seeded.join(', ')}`);
+		// Anmelde-Anbieter (Google, OIDC …) vor der ersten Anmeldung laden
+		await reloadAuthProviders();
 	})().catch((err) => {
 		started = undefined;
 		throw err;

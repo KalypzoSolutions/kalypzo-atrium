@@ -1,7 +1,10 @@
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
+import { deleteSessionCookie } from 'better-auth/cookies';
+import { generateRandomString } from 'better-auth/crypto';
 import { twoFactor } from 'better-auth/plugins';
+import { genericOAuth } from 'better-auth/plugins/generic-oauth';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { and, eq, ne } from 'drizzle-orm';
 import { getRequestEvent } from '$app/server';
@@ -27,6 +30,7 @@ import {
 } from './auth-limits';
 import { CLIENT_IP_HEADER, currentClientIp } from './client-ip';
 import { maskEmail, maskEmailInput } from './mask-email';
+import { currentProviders, providersVersion } from './providers';
 import { qrLoginPlugin } from './qr-login-plugin';
 
 /** Payload eines Bestätigungs-Tokens (JWT) lesen, ohne Prüfung – nur zur Unterscheidung der Abläufe. */
@@ -75,13 +79,24 @@ async function notifyAccountLocked(email: string): Promise<void> {
 	}
 }
 
+/** Cookie-Name der laufenden 2FA-Anmeldung (wie im Two-Factor-Plugin von Better Auth) */
+const TWO_FACTOR_COOKIE = 'two_factor';
+const TWO_FACTOR_COOKIE_MAX_AGE = 600;
+
+/** Anmeldung über einen externen Anbieter: Pfad des Rückrufs (Social und eigene OIDC-Anbieter) */
+export function isProviderCallback(path: string | undefined): boolean {
+	return !!path?.startsWith('/callback/');
+}
+
 function createAuth(opts: { sveltekitCookies: boolean }) {
 	const e = env();
 	const secure = e.ORIGIN.startsWith('https://');
+	const providers = currentProviders();
 	const plugins = [
 		// Nur Beschriftung in der Authenticator-App; das Profil kann je Aufruf `issuer` (Systemname) mitgeben
 		twoFactor({ issuer: 'Kalypzo Atrium' }),
 		qrLoginPlugin(),
+		...(providers.oidc.length ? [genericOAuth({ config: providers.oidc })] : []),
 		...(opts.sveltekitCookies ? [sveltekitCookies(getRequestEvent)] : [])
 	];
 
@@ -202,6 +217,15 @@ function createAuth(opts: { sveltekitCookies: boolean }) {
 						text: t('account-mail.verifyNewEmail.text', { name: user.name, url })
 					})
 				).catch((err) => console.error('[mail] E-Mail-Bestätigung fehlgeschlagen:', err?.message));
+			}
+		},
+		// Externe Anbieter (`providers.ts`): nur Verknüpfung bestehender Konten mit bestätigter E-Mail
+		socialProviders: providers.social,
+		account: {
+			accountLinking: {
+				enabled: true,
+				// Nur fürs Verbinden im Profil (angemeldet, eigene Zustimmung) – nie bei der Anmeldung
+				allowDifferentEmails: true
 			}
 		},
 		user: {
@@ -357,6 +381,78 @@ function createAuth(opts: { sveltekitCookies: boolean }) {
 							metadata: { twoFactor: true }
 						});
 					}
+				} else if (isProviderCallback(ctx.path)) {
+					const provider = String((ctx.params as { id?: string } | undefined)?.id ?? '').slice(
+						0,
+						64
+					);
+					const session = ctx.context.newSession;
+					if (!session) {
+						// Verknüpfen im Profil erzeugt keine Session; Fehler leiten mit `?error=` zurück
+						const location =
+							(ctx.context.returned as { headers?: Headers } | undefined)?.headers?.get?.(
+								'location'
+							) ?? '';
+						if (/[?&]error=/.test(location)) {
+							await logAudit({
+								action: 'core.auth.login_failed',
+								actor: { type: 'user', id: null, name: '-' },
+								ip,
+								metadata: {
+									method: provider,
+									reason: /[?&]error=([\w-]{1,60})/.exec(location)?.[1] ?? 'unknown'
+								}
+							});
+						} else {
+							// Erfolgreich verbunden (Profil): Konto der laufenden Session
+							const current = await getSessionFromCtx(ctx).catch(() => null);
+							if (current) {
+								await logAudit({
+									action: 'core.auth.provider_linked',
+									actor: { type: 'user', id: current.user.id, name: maskEmail(current.user.email) },
+									target: current.user.id,
+									ip,
+									metadata: { provider }
+								});
+							}
+						}
+						return;
+					}
+					if ((session.user as { twoFactorEnabled?: boolean | null }).twoFactorEnabled) {
+						// Wie beim Passwort-Login: Session wieder weg, Code-Schritt auf der Login-Seite
+						deleteSessionCookie(ctx, true);
+						await ctx.context.internalAdapter.deleteSession(session.session.token);
+						ctx.context.setNewSession(null);
+						const identifier = `2fa-${generateRandomString(20)}`;
+						const expiresAt = new Date(Date.now() + TWO_FACTOR_COOKIE_MAX_AGE * 1000);
+						await ctx.context.internalAdapter.createVerificationValue({
+							value: session.user.id,
+							identifier,
+							expiresAt
+						});
+						await ctx.context.internalAdapter.createVerificationValue({
+							value: '0',
+							identifier: `2fa-attempts-${identifier}`,
+							expiresAt
+						});
+						const cookie = ctx.context.createAuthCookie(TWO_FACTOR_COOKIE, {
+							maxAge: TWO_FACTOR_COOKIE_MAX_AGE
+						});
+						await ctx.setSignedCookie(
+							cookie.name,
+							identifier,
+							ctx.context.secret,
+							cookie.attributes
+						);
+						throw ctx.redirect('/login?twoFactor=1');
+					}
+					reset(loginPairKey(session.user.email.toLowerCase(), ip));
+					await logAudit({
+						action: 'core.auth.login',
+						actor: { type: 'user', id: session.user.id, name: maskEmail(session.user.email) },
+						ip,
+						metadata: { method: provider }
+					});
 				} else if (ctx.path === '/sign-out') {
 					await logAudit({
 						action: 'core.auth.logout',
@@ -384,13 +480,19 @@ function createAuth(opts: { sveltekitCookies: boolean }) {
 export type Auth = ReturnType<typeof createAuth>;
 
 const key = Symbol.for('atrium.auth');
-type G = typeof globalThis & { [key]?: Auth };
+type G = typeof globalThis & { [key]?: { auth: Auth; version: number } };
 
-/** Better-Auth-Instanz (Singleton). In Tests ohne SvelteKit-Request-Kontext aufrufbar. */
+/**
+ * Better-Auth-Instanz (Singleton). In Tests ohne SvelteKit-Request-Kontext aufrufbar. Nach geänderten
+ * Anmelde-Anbietern (`reloadAuthProviders`) entsteht beim nächsten Aufruf eine neue Instanz.
+ */
 export function getAuth(): Auth {
 	const g = globalThis as G;
-	g[key] ??= createAuth({ sveltekitCookies: !process.env.VITEST });
-	return g[key];
+	const version = providersVersion();
+	if (g[key]?.version !== version) {
+		g[key] = { auth: createAuth({ sveltekitCookies: !process.env.VITEST }), version };
+	}
+	return g[key].auth;
 }
 
 export function resetAuthForTests(): void {

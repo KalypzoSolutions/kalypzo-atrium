@@ -160,6 +160,7 @@ describe('adminTabs', () => {
 			'settings.design',
 			'settings.mail',
 			'settings.mail-layout',
+			'settings.login',
 			'settings.storage',
 			'settings.notifications',
 			'settings.ai',
@@ -174,6 +175,7 @@ describe('adminTabs', () => {
 			'settings.design',
 			'settings.mail',
 			'settings.mail-layout',
+			'settings.login',
 			'settings.notifications',
 			'settings.modules'
 		]);

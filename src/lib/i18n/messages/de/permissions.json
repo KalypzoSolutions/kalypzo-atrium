@@ -31,6 +31,7 @@
 		"core.system.reset": "Datenbereiche zurücksetzen (Vorschau, Passwort, Pflicht-Export und Bestätigungswort)",
 		"core.system.backup": "Datensicherung: Gesamt-Export (verschlüsselt, inkl. Zugangsdaten) und Import (Wiederherstellen/Zusammenführen)",
 		"core.privacy.export": "Datenauskunft (Art. 15/20 DSGVO): alle Daten einer Person aus allen Modulen exportieren (inkl. Gesundheitsdaten)",
+		"core.auth.manage": "Anmelde-Anbieter (Google, OIDC …) verwalten – privilegiert, da ein eigener Anbieter die Anmeldung in fremde Konten erlauben kann",
 		"core.maintenance.access": "Während der Wartung anmelden und arbeiten sowie den Wartungsmodus ein- und ausschalten"
 	},
 	"invalidKey": "Ungültiger Berechtigungsschlüssel: {key}",

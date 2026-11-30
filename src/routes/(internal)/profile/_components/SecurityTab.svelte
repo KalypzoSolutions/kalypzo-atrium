@@ -4,7 +4,8 @@
 	import Smartphone from '@lucide/svelte/icons/smartphone';
 	import { toast } from 'svelte-sonner';
 	import { enhance } from '$app/forms';
-	import { ConfirmDialog, EmptyState, FormField } from '$lib/components/layout';
+	import { page } from '$app/state';
+	import { ConfirmDialog, EmptyState, FormField, ProviderIcon } from '$lib/components/layout';
 	import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
@@ -69,6 +70,34 @@
 		sessionError = null;
 		const o = await callAction('revokeOtherSessions');
 		if (!o.ok) sessionError = o.error;
+	}
+
+	// --- Verbundene Konten (Anmeldung über externe Anbieter)
+	let accountError = $state<string | null>(null);
+	let accountBusy = $state<string | null>(null);
+	let unlinkTarget = $state<{ providerId: string; name: string } | null>(null);
+	let unlinkOpen = $state(false);
+	const linked = $derived(data.linkedAccounts ?? []);
+	const linkable = $derived(
+		(data.providers ?? []).filter((p) => !linked.some((a) => a.providerId === p.id))
+	);
+	const linkFailed = $derived(page.url.searchParams.get('linkError') === '1');
+
+	async function linkProvider(id: string) {
+		accountError = null;
+		accountBusy = id;
+		const o = await callAction('linkProvider', { provider: id });
+		const url = typeof o.data.ssoUrl === 'string' ? o.data.ssoUrl : null;
+		// Navigation statt Formular-Weiterleitung (CSP form-action 'self')
+		if (o.ok && url) return window.location.assign(url);
+		accountBusy = null;
+		if (!o.ok) accountError = o.error;
+	}
+	async function unlinkProvider() {
+		if (!unlinkTarget) return;
+		accountError = null;
+		const o = await callAction('unlinkProvider', { providerId: unlinkTarget.providerId });
+		if (!o.ok) accountError = o.error;
 	}
 
 	const isMobile = (ua: string | null) => !!ua && /mobile|android|iphone|ipad/i.test(ua);
@@ -197,6 +226,84 @@
 			{/if}
 		</CardContent>
 	</Card>
+
+	{#if linked.length || linkable.length}
+		<Card>
+			<CardHeader>
+				<CardTitle class="font-semibold">{t('profile.security.linkedAccounts')}</CardTitle>
+				<CardDescription>{t('profile.security.linkedAccountsDescription')}</CardDescription>
+			</CardHeader>
+			<CardContent class="space-y-4">
+				{#if accountError || linkFailed}
+					<Alert variant="destructive"
+						><AlertDescription role="alert"
+							>{accountError ?? t('profile.errors.providerLinkFailed')}</AlertDescription
+						></Alert
+					>
+				{/if}
+				{#if linked.length}
+					<ul class="divide-y">
+						{#each linked as a (a.providerId)}
+							<li class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+								<div class="flex min-w-0 items-center gap-3">
+									<ProviderIcon provider={a.providerId} icon={a.icon} class="size-5 shrink-0" />
+									<div class="min-w-0">
+										<p class="font-medium">{a.name}</p>
+										<p class="text-xs text-muted-foreground">
+											{t('profile.security.linkedSince', {
+												date: dateOnly.format(new Date(a.createdAt))
+											})}
+										</p>
+									</div>
+								</div>
+								{#if !data.impersonating}
+									<Button
+										variant="outline"
+										size="sm"
+										disabled={linked.length < 2 && !data.hasPassword}
+										title={linked.length < 2 && !data.hasPassword
+											? t('profile.errors.providerLastLogin')
+											: undefined}
+										onclick={() => {
+											unlinkTarget = a;
+											unlinkOpen = true;
+										}}
+										>{t('profile.security.unlink')}</Button
+									>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+				{:else}
+					<p class="text-sm text-muted-foreground">{t('profile.security.noLinkedAccounts')}</p>
+				{/if}
+				{#if linkable.length && !data.impersonating}
+					<div class="flex flex-wrap gap-2">
+						{#each linkable as p (p.id)}
+							<Button
+								variant="outline"
+								size="sm"
+								disabled={accountBusy !== null}
+								onclick={() => linkProvider(p.id)}
+							>
+								<ProviderIcon provider={p.id} icon={p.icon} />
+								{t('profile.security.linkWith', { name: p.name })}
+							</Button>
+						{/each}
+					</div>
+				{/if}
+			</CardContent>
+		</Card>
+
+		<ConfirmDialog
+			bind:open={unlinkOpen}
+			title={t('profile.security.unlinkTitle', { name: unlinkTarget?.name ?? '' })}
+			description={t('profile.security.unlinkDescription')}
+			confirmLabel={t('profile.security.unlink')}
+			destructive
+			onconfirm={unlinkProvider}
+		/>
+	{/if}
 
 	<Card>
 		<CardHeader>

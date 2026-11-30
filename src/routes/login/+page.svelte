@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
-	import { FormField, PageTitle } from '$lib/components/layout';
+	import { FormField, PageTitle, ProviderIcon } from '$lib/components/layout';
 	import LegalLinks from '$lib/components/layout/LegalLinks.svelte';
 	import { Alert, AlertDescription } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
@@ -20,9 +20,15 @@
 
 	let { data, form } = $props();
 	let loading = $state(false);
+	/** Anbieter, dessen Anmeldung gerade startet */
+	let ssoBusy = $state<string | null>(null);
 	/** QR-Anmeldung nur auf größeren Bildschirmen (auf dem Handy selbst sinnlos) */
 	let wide = $state(false);
-	const twoFactor = $derived(Boolean(form && 'twoFactor' in form && form.twoFactor));
+	const twoFactor = $derived(
+		Boolean(form && 'twoFactor' in form && form.twoFactor) || (!form && data.twoFactor)
+	);
+	const error = $derived((form && 'error' in form ? form.error : null) ?? data.providerError);
+	const ssoUrl = $derived(form && 'ssoUrl' in form ? (form.ssoUrl as string) : null);
 	const query = $derived(
 		data.redirectTo !== '/dashboard' ? `?redirectTo=${encodeURIComponent(data.redirectTo)}` : ''
 	);
@@ -66,9 +72,9 @@
 								<AlertDescription>{t('maintenance.mode.loginHint')}</AlertDescription>
 							</Alert>
 						{/if}
-						{#if form?.error}
+						{#if error}
 							<Alert variant="destructive" class="mb-4">
-								<AlertDescription role="alert">{form.error}</AlertDescription>
+								<AlertDescription role="alert">{error}</AlertDescription>
 							</Alert>
 						{/if}
 
@@ -148,6 +154,59 @@
 									{t('login.forgotPassword')}
 								</a>
 							</form>
+							{#if data.providers.length}
+								<div class="my-4 flex items-center gap-3 text-xs text-muted-foreground uppercase">
+									<span class="h-px flex-1 bg-border"></span>
+									{t('login.or')}
+									<span class="h-px flex-1 bg-border"></span>
+								</div>
+								<form
+									method="POST"
+									action="?/sso{query ? '&' + query.slice(1) : ''}"
+									class="grid gap-2"
+									use:enhance={({ submitter }) => {
+										ssoBusy = (submitter as HTMLButtonElement | null)?.value ?? null;
+										return async ({ result, update }) => {
+											const url =
+												result.type === 'success'
+													? (result.data as { ssoUrl?: string } | undefined)?.ssoUrl
+													: undefined;
+											// Navigation statt Formular-Weiterleitung (CSP form-action 'self')
+											if (url) return window.location.assign(url);
+											ssoBusy = null;
+											await update({ reset: false });
+										};
+									}}
+								>
+									{#each data.providers as p (p.id)}
+										<Button
+											type="submit"
+											name="provider"
+											value={p.id}
+											variant="outline"
+											disabled={ssoBusy !== null}
+										>
+											{#if ssoBusy === p.id}
+												<LoaderCircle class="animate-spin" />
+											{:else}
+												<ProviderIcon provider={p.id} icon={p.icon} />
+											{/if}
+											{t('login.continueWith', { name: p.name })}
+										</Button>
+									{/each}
+								</form>
+								{#if ssoUrl}
+									<!-- Ohne JavaScript: Weiterleitung von Hand -->
+									<noscript>
+										<a
+											href={ssoUrl}
+											class="mt-2 block text-center text-sm text-link hover:underline"
+										>
+											{t('login.continueToProvider')}
+										</a>
+									</noscript>
+								{/if}
+							{/if}
 						{/if}
 					</CardContent>
 				</div>

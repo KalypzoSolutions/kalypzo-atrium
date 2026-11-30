@@ -6,6 +6,21 @@
 - Passwörter: 12–128 Zeichen, Hashing durch Better Auth (Standard-Hashing von Better Auth, derzeit scrypt; nicht im Projektcode konfiguriert).
 - Sessions: 7 Tage, Erneuerung nach 1 Tag, Cookies `HttpOnly`, `SameSite=Lax`, `Secure` bei HTTPS-`ORIGIN`. Session-Übersicht und -Widerruf im Profil.
 - Optionale 2FA (TOTP, Backup-Codes).
+- **Externe Anmelde-Anbieter** (seit 2026-11-30, `core/auth/providers.ts`, Seite `/admin/settings/login`): Google, Microsoft (Tenant),
+  Discord, GitHub, GitLab (auch eigene Instanz) und beliebig viele eigene OIDC-Anbieter (`genericOAuth`, Discovery-URL nur https, ID-Token
+  **muss** gegen das JWKS geprüft werden, Nonce-Bindung). Regeln:
+  - **Keine Selbstregistrierung**: alle Anbieter mit `disableSignUp`; ein Login verknüpft nur ein **bestehendes** Konto, und nur wenn der Anbieter
+    dieselbe E-Mail als **bestätigt** meldet (sonst `account_not_linked`). Unbekannte Adresse → `/login?error=signup_disabled`, kein Konto.
+  - **2FA gilt auch hier**: Hat das Konto TOTP aktiv, löscht der After-Hook auf `/callback/:id` die neue Session wieder und startet den Code-Schritt
+    (`two_factor`-Cookie wie beim Passwort-Login, `/login?twoFactor=1`).
+  - Verbinden/Trennen im Profil (Reiter Sicherheit); dort sind andere E-Mail-Adressen erlaubt (`allowDifferentEmails`), weil die Person angemeldet ist.
+    Trennen des letzten Anmeldewegs wird abgelehnt. Gesperrt während „Als Person handeln“.
+  - Konfiguration in `core.auth.providers` (JSON) und `core.auth.providerSecrets` (verschlüsselt, an die Konfiguration gebunden:
+    Secrets eines Anbieters mit geänderter Client-ID/Discovery-URL/Tenant/Instanz werden verworfen, `planProviderSecrets`). Schreiben nur mit
+    **`core.auth.manage` (privilegiert)** – ein selbst eingetragener OIDC-Anbieter könnte jede bestätigte E-Mail behaupten und so in fremde
+    Konten führen. Discovery wird beim Laden mit 5 s Zeitlimit geprüft; nicht erreichbare Anbieter bleiben bis zum nächsten Speichern/Neustart aus.
+  - Audit: `core.auth.login` mit `metadata.method = <Anbieter>`, `core.auth.login_failed` mit Fehlercode, `core.auth.provider_linked|provider_unlinked`.
+  - Weiterleitung zum Anbieter macht der Browser per `location.assign` (CSP `form-action 'self'` sperrt Weiterleitungen nach Formular-POSTs).
 - Passwort-Reset per E-Mail (Link 1 Stunde gültig, danach werden alle Sessions widerrufen); die Antwort verrät nicht, ob ein Konto existiert.
 - Deaktivierte Benutzer: Anmeldung wird in `databaseHooks.session.create` abgelehnt, bestehende Sessions werden gelöscht, `resolveSession` liefert `null`.
 
@@ -319,6 +334,7 @@ Nutzer*innen spricht keine Dritten an); die Dienste sehen die Server-Adresse, ni
 | SMTP-Server (Modul `messages`) | jede Nachricht an Mitglieder/Gruppen, einzeln je Empfänger | Empfängeradresse, Betreff, Text, Anhänge, frei wählbare Absender-/Antwortadresse (vom Server auf erlaubte Absender geprüft) | – (eigener bzw. beauftragter Mailserver) |
 | IMAP-Server (Modul `messages`, `messages.imap.*`) | Abruf des Catch-all-Postfachs jede Minute (nur wenn eingeschaltet) | Zugangsdaten (Passwort verschlüsselt gespeichert, an Server/Port/Benutzer gebunden); empfangene Mails werden in der App gespeichert | Einstellungsbeschreibung (Einstellungen → Module → Nachrichten) |
 | Web-Push-Dienste (Google FCM, Apple, Mozilla, Microsoft – je nach Browser der Person) | Push-Benachrichtigungen, nur für Personen, die Push im Profil auf einem Gerät aktiviert haben (`core.push.enabled`) | Titel und kurzer Text der Benachrichtigung, Link-Pfad – Ende-zu-Ende verschlüsselt (RFC 8291), der Dienst sieht nur Zeitpunkt, Größe und Geräte-Kennung | Reiter „Benachrichtigungen“ im Profil |
+| Anmelde-Anbieter (Google, Microsoft, Discord, GitHub, GitLab, eigene OIDC; `/admin/settings/login`) | nur wenn eingeschaltet: Discovery-Abruf beim Start/Speichern; Anmeldung bzw. Verbinden auf Knopfdruck | Server: Client-ID/-Secret, Autorisierungscode; Anbieter liefert E-Mail, Name, Bild, Kennung. **Ausnahme zur Regel oben:** Der Browser der Person wird zum Anbieter weitergeleitet (der Anbieter sieht ihre IP) | Knöpfe „Weiter mit …“ auf der Login-Seite, Profil → Sicherheit |
 | S3-Speicher (`core.storage.*`) | Uploads (Belege, Bilder, Dateien, Profilbilder) | Dateiinhalte | – (eigener bzw. beauftragter Speicher) |
 | Stammeswebsite (`website/`) | Kartenkacheln `tile.openstreetmap.org` erst nach Klick („Zwei-Klick-Karte“, #31) | IP-Adresse des Browsers der Besucher*in | Hinweis an der Karte und in der Datenschutzerklärung der Website |
 

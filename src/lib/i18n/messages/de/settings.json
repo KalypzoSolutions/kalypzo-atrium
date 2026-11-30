@@ -285,6 +285,13 @@
 			"Sie": "Sie"
 		}
 	},
+	"core.auth.providers": {
+		"label": "Anmelde-Anbieter",
+		"description": "Konfiguration der externen Anmelde-Anbieter (ohne Secrets)."
+	},
+	"core.auth.providerSecrets": {
+		"label": "Secrets der Anmelde-Anbieter"
+	},
 	"core.maintenance.enabled": {
 		"label": "Wartungsmodus aktiv",
 		"description": "Sperrt die App für alle Konten ohne das Recht „Während der Wartung anmelden“. Wer schon angemeldet ist, sieht die Wartungsseite."

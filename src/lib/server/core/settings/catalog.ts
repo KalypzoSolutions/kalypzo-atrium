@@ -3,6 +3,7 @@ import { activeThemeSchema, themeFavoritesSchema, userThemesSchema } from '$lib/
 import { hasMessage, t } from '$lib/i18n';
 import { DASHBOARD_KEY_PATTERN, DASHBOARD_LAYOUT_MAX } from '$lib/sdk/client/dashboard-widgets';
 import type { SettingScope } from '$lib/sdk/types';
+import { authProvidersSchema, EMPTY_PROVIDERS } from '../auth/provider-schema';
 
 export interface SettingDefinition {
 	key: string;
@@ -35,7 +36,9 @@ export const SECRET_BINDINGS: { targets: string[]; secrets: string[] }[] = [
 	{
 		targets: ['core.storage.endpoint'],
 		secrets: ['core.storage.accessKeyId', 'core.storage.secretAccessKey']
-	}
+	},
+	// Anmelde-Anbieter: die Verwaltungsseite übernimmt unveränderte Secrets je Anbieter selbst (`planProviderSecrets`)
+	{ targets: ['core.auth.providers'], secrets: ['core.auth.providerSecrets'] }
 ];
 
 const str = (max = 200) => z.string().trim().max(max);
@@ -511,6 +514,23 @@ export const CORE_SETTINGS: SettingDefinition[] = [
 		schema: z.boolean(),
 		default: true,
 		group: 'pdf'
+	}),
+
+	// Anmeldung über externe Anbieter (`core/auth/providers.ts`)
+	g({
+		key: 'core.auth.providers',
+		schema: authProvidersSchema,
+		default: EMPTY_PROVIDERS,
+		group: 'auth',
+		writePermission: 'core.auth.manage'
+	}),
+	g({
+		key: 'core.auth.providerSecrets',
+		schema: str(20000),
+		default: '',
+		secret: true,
+		group: 'auth',
+		writePermission: 'core.auth.manage'
 	}),
 
 	// Benachrichtigungen / Web Push (core.notifications)

@@ -178,6 +178,14 @@ export const ADMIN_ENTRIES: readonly AdminEntry[] = [
 		parent: 'settings'
 	}),
 	entry({
+		id: 'settings.login',
+		section: 'settings',
+		href: '/admin/settings/login',
+		icon: 'log-in',
+		permission: 'core.settings.view',
+		parent: 'settings'
+	}),
+	entry({
 		id: 'settings.storage',
 		section: 'settings',
 		href: '/admin/settings/storage',
