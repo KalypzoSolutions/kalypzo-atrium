@@ -67,7 +67,13 @@ describe('Transport-Cache', () => {
 					close: () => undefined
 				}) as unknown as ReturnType<typeof nodemailer.createTransport>
 		);
-		const smtp = { host: 'mail.lager.test', port: 587, secure: false, user: 'lager', password: 'pw' };
+		const smtp = {
+			host: 'mail.lager.test',
+			port: 587,
+			secure: false,
+			user: 'lager',
+			password: 'pw'
+		};
 		await sendMail({ ...msg, from: 'lager@lager.test', smtp });
 		await sendMail({ ...msg, from: 'lager@lager.test', smtp });
 		expect(spy).toHaveBeenCalledTimes(2);

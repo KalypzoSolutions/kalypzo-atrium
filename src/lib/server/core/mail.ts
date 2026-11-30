@@ -167,7 +167,8 @@ async function transport(
 	own?: SmtpServer
 ): Promise<{ t: MailTransport; from: string; pooled: boolean }> {
 	if (own) {
-		if (own.user && !own.password) throw errors.unavailable(translate('mail.errors.smtpNoPassword'));
+		if (own.user && !own.password)
+			throw errors.unavailable(translate('mail.errors.smtpNoPassword'));
 		if (testTransport) return { t: testTransport, from: '', pooled: false };
 		if (!own.host) throw errors.unavailable(translate('mail.errors.smtpNotConfigured'));
 		const { connectionTimeout, greetingTimeout, socketTimeout } = timeouts();
