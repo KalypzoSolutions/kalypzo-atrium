@@ -26,6 +26,7 @@
 		"codeRequired": "Bitte den 6-stelligen Code eingeben.",
 		"codeInvalid": "Code ungültig.",
 		"providerNoAccount": "Zu dieser E-Mail-Adresse gibt es kein Konto. Wende dich an die Verwaltung.",
+		"providerAccessDenied": "Über diesen Anbieter haben nur bestimmte Personen Zugang (z. B. Mitglieder eines Discord-Servers mit einer bestimmten Rolle). Wende dich an die Verwaltung.",
 		"providerNotLinked": "Der Anbieter hat die E-Mail-Adresse nicht bestätigt. Melde dich mit Passwort an und verbinde das Konto im Profil.",
 		"providerFailed": "Anmeldung über den Anbieter fehlgeschlagen.",
 		"maintenance": "Wartungsmodus: Anmelden ist gerade nur für berechtigte Konten möglich."

@@ -222,6 +222,8 @@
 								<RoleMappings
 									id={p.id}
 									mappings={p.roleMappings}
+									restrictToMappings={p.restrictToMappings}
+									allowSignUp={p.allowSignUp}
 									roles={data.roles}
 									hint={mapHints[p.id] ?? ''}
 									placeholder={mapPlaceholders[p.id] ?? ''}
@@ -467,6 +469,9 @@
 				<RoleMappings
 					id="oidc"
 					mappings={editing?.roleMappings ?? []}
+					restrictToMappings={editing?.restrictToMappings ?? false}
+					allowSignUp={editing?.allowSignUp ?? false}
+					oidc
 					roles={data.roles}
 					hint={t('admin-settings.login.mapHintOidc')}
 					placeholder={t('admin-settings.login.mapPlaceholderOidc')}
