@@ -34,6 +34,20 @@ export interface MailMessage {
 	 * erzeugt der Core eine mit der Domain des Absenders.
 	 */
 	messageId?: string;
+	/**
+	 * Eigener SMTP-Server (z. B. Postfach eines Moduls) statt `core.smtp.*`; `from` ist dann Pflicht.
+	 * Gleiche TLS-Regeln wie der Standard (`smtpTransportOptions`).
+	 */
+	smtp?: SmtpServer;
+}
+
+/** Zugangsdaten eines eigenen SMTP-Servers (`MailMessage.smtp`) */
+export interface SmtpServer {
+	host: string;
+	port: number;
+	secure: boolean;
+	user?: string;
+	password?: string;
 }
 
 /** Gültige `Message-ID` (`<lokal@domain>`, ohne Leer-/Steuerzeichen) */
@@ -149,7 +163,30 @@ function poolOptions() {
 	};
 }
 
-async function transport(): Promise<{ t: MailTransport; from: string; pooled: boolean }> {
+async function transport(
+	own?: SmtpServer
+): Promise<{ t: MailTransport; from: string; pooled: boolean }> {
+	if (own) {
+		if (own.user && !own.password)
+			throw errors.unavailable(translate('mail.errors.smtpNoPassword'));
+		if (testTransport) return { t: testTransport, from: '', pooled: false };
+		if (!own.host) throw errors.unavailable(translate('mail.errors.smtpNotConfigured'));
+		const { connectionTimeout, greetingTimeout, socketTimeout } = timeouts();
+		// shortcut: kein Pool je Fremd-Server, neue Verbindung je Mail; bei großen Verteilern Pool-Cache je Schlüssel nachrüsten
+		const t = nodemailer.createTransport({
+			...smtpTransportOptions({
+				'core.smtp.host': own.host,
+				'core.smtp.port': own.port,
+				'core.smtp.secure': own.secure,
+				'core.smtp.user': own.user ?? '',
+				'core.smtp.password': own.password ?? ''
+			}),
+			connectionTimeout,
+			greetingTimeout,
+			socketTimeout
+		});
+		return { t, from: '', pooled: false };
+	}
 	const s = await smtpSettings();
 	const from = String(s['core.smtp.from'] || '');
 	// Benutzer ohne Passwort: z. B. nach Host-Wechsel verworfen (#15) – nicht ohne Anmeldung versuchen
@@ -278,8 +315,10 @@ function ownHeaders(
 }
 
 async function sendMailNow(msg: MailMessage): Promise<string | undefined> {
-	const { t, from: defaultFrom, pooled } = await transport();
+	if (msg.smtp && !msg.from) throw errors.badRequest(translate('mail.errors.invalidSender'));
+	const { t, from: defaultFrom, pooled } = await transport(msg.smtp);
 	const {
+		smtp: _smtp,
 		layout,
 		files = [],
 		from: fromAddress,
@@ -289,6 +328,7 @@ async function sendMailNow(msg: MailMessage): Promise<string | undefined> {
 		messageId: givenId,
 		...mail
 	} = msg;
+	void _smtp;
 	if (givenId !== undefined && !MESSAGE_ID_RE.test(givenId)) {
 		throw errors.badRequest(translate('mail.errors.invalidMessageId'));
 	}

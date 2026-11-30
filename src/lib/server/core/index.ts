@@ -23,7 +23,7 @@ import { describeEmbeds, listEmbedKinds, searchEmbeds } from './embeds/service';
 import { env } from './env';
 import { errors } from './errors';
 import { processImage } from './images';
-import { MESSAGE_ID_RE, previewMailHtml, sendMail } from './mail';
+import { MESSAGE_ID_RE, previewMailHtml, type SmtpServer, sendMail } from './mail';
 import { allDefinitions, principalSource, resolveManifest } from './modules/registry';
 import {
 	assertModuleEnabled,
@@ -174,8 +174,20 @@ async function sendModuleMessage(msg: {
 	inReplyTo?: string;
 	/** `References` (Message-IDs des Verlaufs, älteste zuerst; höchstens die letzten 20 werden gesendet) */
 	references?: string[];
+	/** Eigener SMTP-Server statt `core.smtp.*` (z. B. Postfach mit eigenen Zugangsdaten); `from` Pflicht */
+	smtp?: SmtpServer;
 }): Promise<{ messageId: string | null }> {
 	const bad = (path: string, message: string) => errors.validation([{ path: [path], message }]);
+	if (msg.smtp !== undefined) {
+		const { host, port } = msg.smtp ?? {};
+		if (typeof host !== 'string' || !/^[a-z0-9.-]{1,253}$/i.test(host)) {
+			throw bad('smtp', t('core-server.mail.invalidSmtp'));
+		}
+		if (!Number.isInteger(port) || port < 1 || port > 65535) {
+			throw bad('smtp', t('core-server.mail.invalidSmtp'));
+		}
+		if (!msg.from) throw bad('from', t('core-server.mail.invalidEmail'));
+	}
 	for (const [k, v] of [
 		['messageId', msg.messageId],
 		['inReplyTo', msg.inReplyTo]
