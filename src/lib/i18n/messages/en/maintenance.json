@@ -8,5 +8,18 @@
 	},
 	"tooManyAttempts": "Too many attempts. Please try again later.",
 	"wrongPassword": "Password is incorrect",
-	"totpInvalid": "Confirmation code (2FA) is missing or invalid"
+	"totpInvalid": "Confirmation code (2FA) is missing or invalid",
+	"mode": {
+		"title": "Maintenance",
+		"manualText": "{system} is currently unavailable due to maintenance. Please try again later.",
+		"updateText": "{system} is being updated and will be back in a few minutes.",
+		"staffLogin": "Sign-in for authorised accounts",
+		"retry": "Try again",
+		"loginBlocked": "Maintenance mode: only authorised accounts can sign in right now.",
+		"loginHint": "Maintenance mode is on – only authorised accounts can sign in right now.",
+		"api": "Maintenance mode is on – please try again later.",
+		"bannerManual": "Maintenance mode is on – other accounts cannot sign in.",
+		"bannerUpdate": "Update in progress – until all modules are ready, only authorised accounts have access.",
+		"bannerLink": "Settings"
+	}
 }

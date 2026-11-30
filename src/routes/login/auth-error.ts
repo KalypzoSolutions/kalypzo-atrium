@@ -19,6 +19,7 @@ export function authErrorMessage(e: unknown, fallback = t('login.errors.actionFa
 	if (code === 'EMAIL_NOT_VERIFIED') {
 		return t('login.errors.emailNotVerified');
 	}
+	if (code === 'MAINTENANCE') return t('login.errors.maintenance');
 	if (code === 'INVALID_TOKEN') return t('login.errors.invalidToken');
 	if (code === 'INVALID_TWO_FACTOR_COOKIE' || code === 'INVALID_CODE') {
 		return t('login.errors.invalidCode');

@@ -11,8 +11,10 @@ import { getDb, schema } from '../database/client';
 import { env } from '../env';
 import { withLocale } from '../i18n/locale';
 import { sendMail } from '../mail';
+import { getUserPermissions } from '../permissions/service';
 import { hit, peek, reset } from '../rate-limit';
 import { getSetting } from '../settings/service';
+import { canBypassMaintenance, maintenanceState } from '../system/maintenance-mode';
 import { accountMailLocale } from './account-mail';
 import { revokeResetTokens } from './admin/password';
 import {
@@ -240,6 +242,17 @@ function createAuth(opts: { sveltekitCookies: boolean }) {
 							.where(eq(schema.user.id, session.userId));
 						if (!u?.active) {
 							throw new APIError('FORBIDDEN', { message: t('auth.accountDeactivated') });
+						}
+						// Wartungsmodus: nur Konten mit `core.maintenance.access` (greift erst nach der Passwortprüfung,
+						// verrät also nichts über fremde Konten; gilt auch für die QR-Anmeldung)
+						if (
+							(await maintenanceState()).active &&
+							!canBypassMaintenance(await getUserPermissions(session.userId))
+						) {
+							throw new APIError('FORBIDDEN', {
+								message: t('maintenance.mode.loginBlocked'),
+								code: 'MAINTENANCE'
+							});
 						}
 						// Selbst registrierte Konten erst nach Bestätigung der Adresse (greift nach der Passwortprüfung)
 						if (!u.emailVerified) {

@@ -14,6 +14,7 @@ const state = {
 	prefs: null as null | { accentColor: string; density: string; activeTheme?: unknown },
 	prefsError: false,
 	systemAccent: null as string | null,
+	maintenance: false,
 	resolveSession: 0
 };
 
@@ -90,7 +91,12 @@ vi.mock('$lib/server/core/modules/service', () => ({
 }));
 vi.mock('$lib/server/core/settings/service', () => ({
 	...real['$lib/server/core/settings/service'],
-	getSetting: async () => state.systemAccent
+	getSetting: async (key: string) => {
+		if (key === 'core.maintenance.enabled') return state.maintenance;
+		if (key === 'core.maintenance.message') return 'Bis 18 Uhr <b>';
+		if (key === 'core.system.name') return 'Testsystem';
+		return state.systemAccent;
+	}
 }));
 vi.mock('$lib/server/core/settings/user-prefs', () => ({
 	...real['$lib/server/core/settings/user-prefs'],
@@ -101,6 +107,7 @@ vi.mock('$lib/server/core/settings/user-prefs', () => ({
 }));
 
 const { handle } = await import('../../src/hooks.server');
+const { invalidateMaintenanceCache } = await import('$lib/server/core/system/maintenance-mode');
 // `sequence` liest den Request-Store von SvelteKit (wie im echten Server über `with_request_store`).
 // Interner Export ohne Typdeklaration → über einen Variablen-Pfad laden.
 const KIT_INTERNAL = '@sveltejs/kit/internal/server';
@@ -182,7 +189,9 @@ beforeEach(() => {
 	state.prefs = null;
 	state.prefsError = false;
 	state.systemAccent = null;
+	state.maintenance = false;
 	state.resolveSession = 0;
+	invalidateMaintenanceCache();
 });
 
 describe('guard: Login-Pflicht', () => {
@@ -437,5 +446,76 @@ describe('headers: Theme, Dichte und Akzentfarbe in app.html', () => {
 	it('Seiten ohne Platzhalter bleiben unverändert', async () => {
 		const html = '<p>kein Platzhalter</p>';
 		expect((await run('/login', { html })).html).toBe(html);
+	});
+});
+
+describe('guard: Wartungsmodus', () => {
+	const loginWith = (permissions: string[]) => {
+		state.session = {
+			user: { id: 'u1' },
+			ctx: { userId: 'u1', permissions: new Set(permissions) },
+			sessionId: 's1'
+		};
+	};
+	beforeEach(() => {
+		state.maintenance = true;
+	});
+
+	it('anonym: öffentliche Modulseite → 503-Wartungsseite mit Anmeldelink, Hinweis escaped', async () => {
+		const r = await run('/p/actions/anmeldung/tok');
+		expect(r.response.status).toBe(503);
+		expect(r.resolved).toBe(false);
+		expect(r.response.headers.get('retry-after')).toBe('300');
+		expect(r.html).toContain('Wartungsarbeiten');
+		expect(r.html).toContain('Testsystem');
+		expect(r.html).toContain('Bis 18 Uhr &lt;b&gt;');
+		expect(r.html).toContain('href="/login"');
+		// Security-Header auch auf der Wartungsseite
+		expect(r.response.headers.get('x-frame-options')).toBe('DENY');
+	});
+
+	it('anonym: Anmeldeseiten, Logo und Browser-Dateien bleiben erreichbar, interne Seiten → Login', async () => {
+		for (const p of ['/login', '/forgot-password', '/reset-password', '/branding/logo.png']) {
+			expect((await run(p)).response.status, p).toBe(200);
+		}
+		expect(await redirected('/dashboard')).toMatchObject({ status: 303 });
+	});
+
+	it('angemeldet ohne Recht → Wartungsseite ohne Anmeldelink', async () => {
+		loginWith(['core.users.view']);
+		const r = await run('/dashboard');
+		expect(r.response.status).toBe(503);
+		expect(r.resolved).toBe(false);
+		expect(r.html).not.toContain('href="/login"');
+	});
+
+	it('Client-Navigation (__data.json) bekommt JSON statt HTML', async () => {
+		loginWith([]);
+		const event = makeEvent('/dashboard');
+		(event as { isDataRequest: boolean }).isDataRequest = true;
+		const store = {
+			event,
+			state: { tracing: { record_span: ({ fn }: { fn: (c: unknown) => unknown }) => fn({}) } }
+		};
+		const res = await with_request_store(store, () =>
+			handle({ event, resolve: async () => new Response('nie') })
+		);
+		expect(res.status).toBe(503);
+		expect(res.headers.get('content-type')).toContain('application/json');
+		expect((await res.json()).message).toBeTruthy();
+	});
+
+	it('mit `core.maintenance.access` normal weiter', async () => {
+		loginWith(['core.maintenance.access']);
+		const r = await run('/dashboard');
+		expect(r.response.status).toBe(200);
+		expect(r.resolved).toBe(true);
+	});
+
+	it('aus: niemand wird aufgehalten', async () => {
+		state.maintenance = false;
+		loginWith([]);
+		expect((await run('/dashboard')).response.status).toBe(200);
+		expect((await run('/p/actions/anmeldung/tok')).response.status).toBe(200);
 	});
 });

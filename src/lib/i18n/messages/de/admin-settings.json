@@ -46,7 +46,11 @@
 		"and": " und ",
 		"missingLegal": "Noch ohne Link: {links}. Die Anmeldeseite und öffentliche Seiten zeigen in der Fußzeile nur hinterlegte Links.",
 		"retentionTitle": "Aufbewahrungsfristen",
-		"retentionDescription": "Protokolle mit IP-Adressen werden nur so lange aufbewahrt wie hier eingestellt. Der tägliche Job „core.housekeeping“ löscht ältere Einträge bzw. entfernt die IP-Adressen. Die Fristen legt der Verein fest (Verarbeitungsverzeichnis)."
+		"retentionDescription": "Protokolle mit IP-Adressen werden nur so lange aufbewahrt wie hier eingestellt. Der tägliche Job „core.housekeeping“ löscht ältere Einträge bzw. entfernt die IP-Adressen. Die Fristen legt der Verein fest (Verarbeitungsverzeichnis).",
+		"maintenanceTitle": "Wartungsmodus",
+		"maintenanceDescription": "Im Wartungsmodus können sich nur Konten mit dem Recht „Während der Wartung anmelden“ anmelden und arbeiten. Alle anderen sehen eine Wartungsseite – auch auf öffentlichen Seiten und in der API. Nach einem Core-Update schaltet er sich von selbst ein, bis alle Module neu vorbereitet sind.",
+		"maintenanceNoAccess": "Nur Konten mit dem Recht „Während der Wartung anmelden“ können den Wartungsmodus schalten.",
+		"maintenanceUpdating": "Gerade läuft eine Aktualisierung: Der Wartungsmodus ist automatisch aktiv, bis alle Module neu vorbereitet sind."
 	},
 	"mail": {
 		"pageTitle": "E-Mail-Versand · Einstellungen",

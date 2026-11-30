@@ -555,6 +555,20 @@ Ein Modul, das sich nicht laden lässt (z. B. fehlendes npm-Paket), wird nur sel
 Stürzt die App trotzdem wiederholt ab, fällt der Supervisor auf die vorige Liste zurück, zuletzt ganz ohne installierte
 Module; solange ein Auftrag läuft, wartet er stattdessen mit wachsender Pause.
 
+### Wartungsmodus
+
+Unter Administration → Einstellungen → Allgemein → **Wartungsmodus** lässt er sich von Hand einschalten (`core.maintenance.enabled`, optionaler
+Hinweistext `core.maintenance.message`). **Automatisch** ist er an, solange der Supervisor nach einem Core-Update Module neu kompiliert
+(Zustand „wird vorbereitet“, siehe unten). Währenddessen:
+
+- Nur Konten mit dem Recht `core.maintenance.access` (Rolle „Administrator“ hat es automatisch) können sich anmelden (Passwort, 2FA,
+  QR-Anmeldung – Prüfung beim Anlegen der Session, also erst nach dem richtigen Passwort) und Seiten/API nutzen. Nur sie dürfen den Modus schalten
+  (Schutz vor Selbstaussperrung). Sie sehen oben eine Hinweisleiste.
+- Alle anderen bekommen eine eigenständige Wartungsseite (**503**, `Retry-After`), auch auf öffentlichen Modulseiten (`/p/…`, `/embed/…`); die
+  REST-API antwortet **503** `unavailable` – auch für API-Keys ohne den Scope `core.maintenance.access`. Bestehende Sitzungen bleiben erhalten.
+- Offen bleiben: `/login`, Passwort-Seiten, Logo (`/branding/…`), Browser-Dateien und **`GET /api/v1/health`** (Supervisor/Docker-Healthcheck).
+- Der Zustand wird je Prozess bis zu 3 s zwischengespeichert (Speichern in der Oberfläche wirkt sofort).
+
 **Core-Update** (neues Image): Bundles hängen an der „Host-ABI“ des Core (Core- und Svelte-Version, geteilte Bausteine,
 `tools/host-abi.js`). Passt sie nicht mehr, startet die App sofort mit allen übrigen Modulen, die betroffenen zeigen
 „Wird für die neue Version vorbereitet“ (Seiten/API antworten 503 mit Hinweis), der Supervisor kompiliert sie aus ihrer

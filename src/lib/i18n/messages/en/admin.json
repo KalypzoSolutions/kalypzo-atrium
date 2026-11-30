@@ -46,7 +46,7 @@
 		"settings-general": {
 			"label": "General",
 			"description": "System name and the organization’s name, address and contact.",
-			"keywords": "system name, organization, address, phone, contact, language"
+			"keywords": "system name, organization, address, phone, contact, language, maintenance, maintenance mode"
 		},
 		"settings-design": {
 			"label": "Design",

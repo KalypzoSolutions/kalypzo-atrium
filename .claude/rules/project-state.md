@@ -1,4 +1,4 @@
-# Projektstand (zuletzt aktualisiert: 2026-11-27)
+# Projektstand (zuletzt aktualisiert: 2026-11-30)
 
 ## Fertig
 - **Modul-Marktplatz und Sammelaktionen** (2026-11-25): Katalog mit Offline-Rückfall und Installationslinks; Auswahl zum Aktivieren,
@@ -412,8 +412,8 @@
   Offen: Docker-Probelauf (`read_only`, Speicherlimit) und Messung im Container; Core-Update-Neubau nur grob (läuft mit Basis-Build bis fertig).
   **Phase 7 (2026-11-01)**: Updates suchen, Entfernen (Daten behalten/löschen), Herkunft in der Datensicherung + Installationshinweis beim Import,
   Wunschzustand ↔ laufender Stand mit Wiederherstellung, Seed für frische Deployments. Details `architecture.md` → „Lebenszyklus der Module“,
-  `docs/deployment.md`. Offen: Seed nur per Unit-Test (Archiv, Prüfung) geprüft, nicht mit echtem GitHub; Wartungsseite beim Core-Update nicht umgesetzt
-  (Basis-Build läuft weiter).
+  `docs/deployment.md`. Offen: Seed nur per Unit-Test (Archiv, Prüfung) geprüft, nicht mit echtem GitHub; Wartungsseite beim Core-Update seit 2026-11-30 umgesetzt
+  (Wartungsmodus, s. u.).
   **Docker-Probelauf (2026-11-01)**: Image mit `read_only`, `cap_drop ALL`, 1 CPU, 4 GB: Start 310 MiB, Neubau + Probelauf + Neustart 72 s, Spitze 3,49 GiB.
   Dabei behoben: `TMPDIR` beim Image-Bau, `node_modules/.vite-temp` als Link ins Volume, `vite build --configLoader runner`.
   **Phase N (2026-11-01)**: Core neutral und zweisprachig (de/en) – eigene i18n-Bibliothek `$lib/i18n` (keine Paraglide-Abhängigkeit: Modul-Texte
@@ -473,6 +473,12 @@
   BuildKit-Cache für `bun install`. Byteweiser Archiv-Test 23 s → 2 s; Gesamtlaufzeit der Tests kaum besser (53 → 51 s, Summe der Dateien
   begrenzt). Im Container geprüft: Seed + alle 5 Module aus atrium-basic-modules, Seiten, PDF und Vorschaubild.
   Offen: Schriften/Bibliotheken für Chromium gezielt statt `--with-deps` (~−100 MB, braucht PDF-Vergleich), PGlite-Vorlage für Tests.
+
+- **Wartungsmodus (2026-11-30, Branch `feat/maintenance-mode`)**: von Hand (Einstellungen → Allgemein, `core.maintenance.*`) und automatisch, solange nach
+  einem Core-Update Module neu kompiliert werden (`anyModulePreparing`). Nur Konten mit `core.maintenance.access` melden sich an und nutzen Seiten/API;
+  alle anderen sehen eine eigenständige 503-Seite (auch `/p/…`), API 503, `GET /health` bleibt offen. Hinweis auf der Anmeldeseite, Leiste im internen
+  Bereich. Details `docs/deployment.md` → „Wartungsmodus“, `docs/security.md`. Ersetzt den offenen Punkt „Wartungsseite beim Core-Update“ (Phase 7).
+  Offen: nicht im Docker-Probelauf mit echtem Core-Update geprüft; Zwischenspeicher je Prozess (3 s).
 
 ## Entscheidungen des Nutzers (nicht ungefragt ändern)
 - Module ohne App-Neubau (2026-11-26): Module **im Server je Modul** kompilieren (nicht in der Modul-Repo-CI); nach Installation **kurzer Neustart

@@ -46,7 +46,11 @@
 		"and": " and ",
 		"missingLegal": "No link yet: {links}. The sign-in page and public pages only show links that have been entered in the footer.",
 		"retentionTitle": "Retention periods",
-		"retentionDescription": "Logs with IP addresses are only kept as long as set here. The daily job “core.housekeeping” deletes older entries or removes the IP addresses. Your organization sets the periods (record of processing activities)."
+		"retentionDescription": "Logs with IP addresses are only kept as long as set here. The daily job “core.housekeeping” deletes older entries or removes the IP addresses. Your organization sets the periods (record of processing activities).",
+		"maintenanceTitle": "Maintenance mode",
+		"maintenanceDescription": "In maintenance mode, only accounts with the “Sign in during maintenance” permission can sign in and work. Everyone else sees a maintenance page – on public pages and in the API, too. After a core update it switches on by itself until all modules have been prepared again.",
+		"maintenanceNoAccess": "Only accounts with the “Sign in during maintenance” permission can switch maintenance mode.",
+		"maintenanceUpdating": "An update is in progress: maintenance mode is on automatically until all modules have been prepared again."
 	},
 	"mail": {
 		"pageTitle": "Email delivery · Settings",

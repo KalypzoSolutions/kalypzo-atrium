@@ -54,7 +54,8 @@ const COLOR_KEYS = new Set(['core.design.accentColor', 'core.design.iconBackgrou
 const MULTILINE_KEYS = new Set([
 	'core.mail.signature',
 	'core.mail.footerText',
-	'core.ai.style.notes'
+	'core.ai.style.notes',
+	'core.maintenance.message'
 ]);
 
 /** Mehrzeilig: bekannte Textfelder oder Texte mit Zeilenumbruch (z. B. Mail-Vorlagen aus Modulen). */
