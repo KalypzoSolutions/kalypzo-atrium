@@ -61,6 +61,11 @@
 						</CardDescription>
 					</CardHeader>
 					<CardContent class="pt-4">
+						{#if page.data.maintenance}
+							<Alert variant="warning" class="mb-4">
+								<AlertDescription>{t('maintenance.mode.loginHint')}</AlertDescription>
+							</Alert>
+						{/if}
 						{#if form?.error}
 							<Alert variant="destructive" class="mb-4">
 								<AlertDescription role="alert">{form.error}</AlertDescription>

@@ -8,5 +8,18 @@
 	},
 	"tooManyAttempts": "Zu viele Versuche. Bitte später erneut versuchen.",
 	"wrongPassword": "Passwort ist nicht korrekt",
-	"totpInvalid": "Bestätigungscode (2FA) fehlt oder ist ungültig"
+	"totpInvalid": "Bestätigungscode (2FA) fehlt oder ist ungültig",
+	"mode": {
+		"title": "Wartungsarbeiten",
+		"manualText": "{system} ist wegen Wartungsarbeiten gerade nicht erreichbar. Bitte versuche es später erneut.",
+		"updateText": "{system} wird gerade aktualisiert und ist in wenigen Minuten wieder da.",
+		"staffLogin": "Anmeldung für berechtigte Konten",
+		"retry": "Erneut versuchen",
+		"loginBlocked": "Wartungsmodus: Anmelden ist gerade nur für berechtigte Konten möglich.",
+		"loginHint": "Wartungsmodus aktiv – Anmelden ist gerade nur für berechtigte Konten möglich.",
+		"api": "Wartungsmodus aktiv – bitte später erneut versuchen.",
+		"bannerManual": "Wartungsmodus ist an – andere Konten können sich nicht anmelden.",
+		"bannerUpdate": "Aktualisierung läuft – bis alle Module bereit sind, haben nur berechtigte Konten Zugriff.",
+		"bannerLink": "Einstellungen"
+	}
 }

@@ -24,7 +24,8 @@
 		"missingCredentials": "Bitte E-Mail und Passwort eingeben.",
 		"loginFailed": "Anmeldung fehlgeschlagen.",
 		"codeRequired": "Bitte den 6-stelligen Code eingeben.",
-		"codeInvalid": "Code ungültig."
+		"codeInvalid": "Code ungültig.",
+		"maintenance": "Wartungsmodus: Anmelden ist gerade nur für berechtigte Konten möglich."
 	},
 	"qr": {
 		"alreadySignedIn": "Bereits angemeldet",

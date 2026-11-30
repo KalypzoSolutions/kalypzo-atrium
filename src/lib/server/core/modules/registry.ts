@@ -280,6 +280,12 @@ export function isModulePreparing(id: string): boolean {
 	return !!b && isPreparingReason(b.reason);
 }
 
+/** Wird nach einem Core-Update gerade irgendein Modul neu kompiliert? (automatischer Wartungsmodus) */
+export function anyModulePreparing(): boolean {
+	for (const b of broken.values()) if (isPreparingReason(b.reason)) return true;
+	return false;
+}
+
 /**
  * Schließt Module aus, die nicht laufen können, statt den Start abzubrechen: Core-Version außerhalb von
  * `atrium-module.json` → `core`, harte Abhängigkeit fehlt/defekt oder in unpassender Version, Zyklus über harte

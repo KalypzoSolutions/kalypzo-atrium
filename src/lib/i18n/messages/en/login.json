@@ -24,7 +24,8 @@
 		"missingCredentials": "Please enter your email and password.",
 		"loginFailed": "Sign-in failed.",
 		"codeRequired": "Please enter the 6-digit code.",
-		"codeInvalid": "Invalid code."
+		"codeInvalid": "Invalid code.",
+		"maintenance": "Maintenance mode: only authorised accounts can sign in right now."
 	},
 	"qr": {
 		"alreadySignedIn": "Already signed in",
