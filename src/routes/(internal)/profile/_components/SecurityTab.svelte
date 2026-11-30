@@ -108,13 +108,13 @@
 	const showKeys = $derived(data.permissions.includes('core.api.manage') || keys.length > 0);
 </script>
 
-<div class="space-y-6">
+<div class="space-y-6 2xl:grid 2xl:grid-cols-2 2xl:items-start 2xl:gap-6 2xl:space-y-0">
 	{#if data.impersonating}
-		<Alert variant="warning"
+		<Alert variant="warning" class="2xl:col-span-2"
 			><AlertDescription>{t('profile.security.impersonatingText')}</AlertDescription></Alert
 		>
 	{:else if data.mustChangePassword}
-		<Alert variant="warning">
+		<Alert variant="warning" class="2xl:col-span-2">
 			<AlertTitle>{t('profile.security.mustChangeTitle')}</AlertTitle>
 			<AlertDescription>{t('profile.security.mustChangeText')}</AlertDescription>
 		</Alert>

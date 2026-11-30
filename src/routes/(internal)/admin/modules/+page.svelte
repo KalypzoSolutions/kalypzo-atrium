@@ -319,7 +319,9 @@
 					{t('admin-modules.problems.alertText')}
 				</Alert.Description>
 			</Alert.Root>
-			<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+			<div
+				class="grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-[repeat(auto-fill,minmax(22rem,1fr))]"
+			>
 				{#each problems as p (p.id)}
 					<Card.Root>
 						<Card.Header>
@@ -436,7 +438,9 @@
 		</details>
 	{/if}
 
-	<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+	<div
+		class="grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-[repeat(auto-fill,minmax(22rem,1fr))]"
+	>
 		{#each data.modules as m (m.id)}
 			<Card.Root>
 				<Card.Header>

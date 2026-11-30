@@ -159,7 +159,9 @@
 		{#if data.stats && Object.keys(data.stats).length}
 			<OverviewStats stats={data.stats} />
 		{/if}
-		<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+		<div
+			class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-[repeat(auto-fill,minmax(22rem,1fr))]"
+		>
 			{#each sections as s (s.id)}
 				{@const SectionIcon = iconFor(s.icon)}
 				<Card>

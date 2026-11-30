@@ -23,7 +23,7 @@
 
 <PageTitle title={t('admin-settings.general.pageTitle')} />
 
-<div class="space-y-6">
+<div class="space-y-6 2xl:grid 2xl:grid-cols-2 2xl:items-start 2xl:gap-6 2xl:space-y-0">
 	<Card.Root>
 		<Card.Header>
 			<Card.Title>{t('admin-settings.general.systemTitle')}</Card.Title>

@@ -110,7 +110,9 @@
 
 <section aria-labelledby="admin-stats-title" class="space-y-3">
 	<h2 id="admin-stats-title" class="sr-only">{t('admin.stats.title')}</h2>
-	<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+	<div
+		class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]"
+	>
 		{#if stats.users}
 			<a
 				href="/admin/audit?action=core.auth.login"

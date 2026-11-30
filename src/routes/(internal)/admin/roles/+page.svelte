@@ -94,7 +94,9 @@
 		{/if}
 	</div>
 
-	<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+	<div
+		class="grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-[repeat(auto-fill,minmax(22rem,1fr))]"
+	>
 		{#each data.roles as r (r.id)}
 			<Card.Root>
 				<Card.Header>

@@ -220,7 +220,9 @@
 	<CardContent class="space-y-6">
 		<section class="space-y-2" aria-labelledby="themes-presets">
 			<h3 id="themes-presets" class="text-sm font-medium">{t('profile.themes.presets')}</h3>
-			<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+			<div
+				class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]"
+			>
 				{@render tile(null, false)}
 				{#each themes.presets as th (th.id)}
 					{@render tile(th, false)}
@@ -243,7 +245,9 @@
 				</Button>
 			</div>
 			{#if themes.own.length}
-				<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+				<div
+					class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]"
+				>
 					{#each themes.own as th (th.id)}
 						{@render tile(th, true)}
 					{/each}

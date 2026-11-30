@@ -50,7 +50,7 @@
 	const SPAN: Record<string, string> = {
 		sm: '',
 		md: 'md:col-span-2',
-		lg: 'md:col-span-2'
+		lg: 'md:col-span-2 2xl:col-span-3'
 	};
 
 	// --- Kopf: Datum und der wichtigste Befund aus „Zu erledigen“ (gleicher Abruf wie die Kacheln) ---
@@ -230,7 +230,7 @@
 	</EmptyState>
 {:else}
 	<div
-		class="grid grid-flow-row-dense items-start gap-4 md:grid-cols-2"
+		class="grid grid-flow-row-dense items-start gap-4 md:grid-cols-2 2xl:grid-cols-3"
 		data-testid="dashboard-grid"
 	>
 		{#each arranged.visible as w (w.key)}

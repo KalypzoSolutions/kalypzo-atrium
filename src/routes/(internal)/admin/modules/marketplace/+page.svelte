@@ -200,7 +200,9 @@
 				/><Label for="official">{t('admin-marketplace.onlyOfficial')}</Label>
 			</div>
 		</div>
-		<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+		<div
+			class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-[repeat(auto-fill,minmax(22rem,1fr))]"
+		>
 			{#each entries as entry (`${entry.source.id}:${entry.module?.id ?? ''}`)}
 				{@const source = entry.source}{@const mod = entry.module}{@const already = mod
 					? !!installed(mod.id)
