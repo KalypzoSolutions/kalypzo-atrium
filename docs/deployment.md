@@ -566,7 +566,8 @@ Hinweistext `core.maintenance.message`). **Automatisch** ist er an, solange der 
   (Schutz vor Selbstaussperrung). Sie sehen oben eine Hinweisleiste.
 - Alle anderen bekommen eine eigenständige Wartungsseite (**503**, `Retry-After`; große Meldung mit animierten Zahnrädern, still bei
   „Bewegung reduzieren“, Anmeldelink in der Fußzeile; während einer Aktualisierung lädt sie sich alle 20 s selbst neu, ohne Skript), auch auf
-  öffentlichen Modulseiten (`/p/…`, `/embed/…`); die
+  öffentlichen Modulseiten (`/p/…`, `/embed/…`) und – statt der Umleitung zur Anmeldung – für nicht Angemeldete auf internen Seiten (Login-Link
+  mit Rücksprung); die
   REST-API antwortet **503** `unavailable` – auch für API-Keys ohne den Scope `core.maintenance.access`. Bestehende Sitzungen bleiben erhalten.
 - Offen bleiben: `/login`, Passwort-Seiten, Logo (`/branding/…`), Browser-Dateien und **`GET /api/v1/health`** (Supervisor/Docker-Healthcheck).
 - Der Zustand wird je Prozess bis zu 3 s zwischengespeichert (Speichern in der Oberfläche wirkt sofort).

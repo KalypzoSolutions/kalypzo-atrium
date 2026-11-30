@@ -469,16 +469,24 @@ describe('guard: Wartungsmodus', () => {
 		expect(r.html).toContain('Wartungsarbeiten');
 		expect(r.html).toContain('Testsystem');
 		expect(r.html).toContain('Bis 18 Uhr &lt;b&gt;');
-		expect(r.html).toContain('href="/login"');
+		expect(r.html).toContain('href="/login?redirectTo=%2Fp%2Factions%2Fanmeldung%2Ftok"');
 		// Security-Header auch auf der Wartungsseite
 		expect(r.response.headers.get('x-frame-options')).toBe('DENY');
 	});
 
-	it('anonym: Anmeldeseiten, Logo und Browser-Dateien bleiben erreichbar, interne Seiten → Login', async () => {
+	it('anonym: Anmeldeseiten, Logo und Browser-Dateien bleiben erreichbar', async () => {
 		for (const p of ['/login', '/forgot-password', '/reset-password', '/branding/logo.png']) {
 			expect((await run(p)).response.status, p).toBe(200);
 		}
-		expect(await redirected('/dashboard')).toMatchObject({ status: 303 });
+	});
+
+	it('anonym auf interner Seite → Wartungsseite statt Login-Umleitung, Link mit Rücksprung', async () => {
+		const r = await run('/dashboard?tab=x');
+		expect(r.response.status).toBe(503);
+		expect(r.resolved).toBe(false);
+		expect(r.html).toContain('href="/login?redirectTo=%2Fdashboard%3Ftab%3Dx"');
+		// Startseite: Link ohne Rücksprung
+		expect((await run('/')).html).toContain('href="/login"');
 	});
 
 	it('angemeldet ohne Recht → Wartungsseite ohne Anmeldelink', async () => {
@@ -486,7 +494,7 @@ describe('guard: Wartungsmodus', () => {
 		const r = await run('/dashboard');
 		expect(r.response.status).toBe(503);
 		expect(r.resolved).toBe(false);
-		expect(r.html).not.toContain('href="/login"');
+		expect(r.html).not.toContain('href="/login');
 	});
 
 	it('Client-Navigation (__data.json) bekommt JSON statt HTML', async () => {
