@@ -18,6 +18,7 @@ import {
 	setOwnAvatar,
 	updateOwnName
 } from '$lib/server/core/auth/profile';
+import { dropProviderRoleGrants } from '$lib/server/core/auth/provider-roles';
 import { currentProviders } from '$lib/server/core/auth/providers';
 import { getDb, schema } from '$lib/server/core/database/client';
 import { isCoreError } from '$lib/server/core/errors';
@@ -365,6 +366,7 @@ export const actions: Actions = {
 				error: authErrorMessage(e, t('profile.errors.providerUnlinkFailed'))
 			});
 		}
+		await dropProviderRoleGrants(user.id, providerId);
 		await logAudit({
 			action: 'core.auth.provider_unlinked',
 			actor: { type: 'user', id: user.id, name: maskEmail(user.email) },

@@ -1,4 +1,4 @@
-import { and, asc, count, eq, ilike, inArray } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, inArray, like, or } from 'drizzle-orm';
 import { t } from '$lib/i18n';
 import type { RequestContext } from '$lib/sdk/types';
 import { auditFromContext } from '../audit/service';
@@ -10,7 +10,7 @@ import { enabledModuleIds } from '../modules/state';
 import { newId } from '../util';
 import { ADMIN_ROLE_ID } from './catalog';
 import { assertRoleNameAllowed } from './default-roles';
-import { moduleGrantRoleIds } from './grants';
+import { moduleGrantRoleIds, PROVIDER_GRANT_PREFIX } from './grants';
 import { assertCanGrant, existingKeys, permissionsOfRole, requirePermission } from './service';
 
 const ROLE_DIRECTORY_MAX = 30;
@@ -77,19 +77,20 @@ export async function userIdsForRoles(roleIds: string[]): Promise<string[]> {
 		.from(schema.userRole)
 		.innerJoin(schema.user, eq(schema.user.id, schema.userRole.userId))
 		.where(and(inArray(schema.userRole.roleId, ids), eq(schema.user.active, true)));
-	const granted = enabled.length
-		? await db
-				.selectDistinct({ id: schema.userRoleGrant.userId })
-				.from(schema.userRoleGrant)
-				.innerJoin(schema.user, eq(schema.user.id, schema.userRoleGrant.userId))
-				.where(
-					and(
-						inArray(schema.userRoleGrant.roleId, ids),
-						inArray(schema.userRoleGrant.moduleId, enabled),
-						eq(schema.user.active, true)
-					)
-				)
-		: [];
+	const granted = await db
+		.selectDistinct({ id: schema.userRoleGrant.userId })
+		.from(schema.userRoleGrant)
+		.innerJoin(schema.user, eq(schema.user.id, schema.userRoleGrant.userId))
+		.where(
+			and(
+				inArray(schema.userRoleGrant.roleId, ids),
+				or(
+					like(schema.userRoleGrant.moduleId, `${PROVIDER_GRANT_PREFIX}%`),
+					...(enabled.length ? [inArray(schema.userRoleGrant.moduleId, enabled)] : [])
+				),
+				eq(schema.user.active, true)
+			)
+		);
 	return [...new Set([...manual, ...granted].map((r) => r.id))];
 }
 

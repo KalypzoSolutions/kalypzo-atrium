@@ -191,7 +191,7 @@
 											{:else}
 												<ProviderIcon provider={p.id} icon={p.icon} />
 											{/if}
-											{t('login.continueWith', { name: p.name })}
+											{p.label || t('login.continueWith', { name: p.name })}
 										</Button>
 									{/each}
 								</form>

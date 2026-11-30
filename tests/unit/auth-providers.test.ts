@@ -116,4 +116,15 @@ describe('buildProviders', () => {
 		expect(r.oidc).toHaveLength(0);
 		expect(r.buttons).toHaveLength(0);
 	});
+
+	it('übernimmt Icon und eigene Knopf-Beschriftung', () => {
+		const r = buildProviders(
+			cfg({ oidc: [oidc({ icon: 'school', buttonLabel: 'Schulkonto' })] }),
+			{}
+		);
+		expect(r.buttons.at(-1)).toMatchObject({ icon: 'school', label: 'Schulkonto' });
+		expect(authProvidersSchema.safeParse(cfg({ oidc: [oidc({ icon: '<svg>' })] })).success).toBe(
+			false
+		);
+	});
 });

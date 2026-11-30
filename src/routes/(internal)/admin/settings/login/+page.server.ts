@@ -1,5 +1,7 @@
 import { type Actions, fail } from '@sveltejs/kit';
 import { t } from '$lib/i18n';
+import { pruneProviderRoleGrants } from '$lib/server/core/auth/provider-roles';
+import type { RoleMapping } from '$lib/server/core/auth/provider-schema';
 import {
 	type AuthProvidersConfig,
 	authProvidersSchema,
@@ -12,6 +14,8 @@ import {
 	unreachableProviders,
 	updateAuthProviders
 } from '$lib/server/core/auth/providers';
+import { assertCanGrantRoles } from '$lib/server/core/permissions/grants';
+import { roleDirectory } from '$lib/server/core/permissions/roles';
 import { requirePerm, toFail } from '../../_shared/server-utils';
 import type { PageServerLoad } from './$types';
 
@@ -21,6 +25,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const unreachable = unreachableProviders();
 	return {
 		canEdit: locals.ctx.permissions.has('core.auth.manage'),
+		roles: await roleDirectory(locals.ctx, { all: true }),
 		builtin: BUILTIN_PROVIDER_IDS.map((id) => {
 			const b = config.builtin[id];
 			return {
@@ -30,6 +35,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 				clientId: b?.clientId ?? '',
 				tenantId: b?.tenantId ?? '',
 				issuer: b?.issuer ?? '',
+				guildId: b?.guildId ?? '',
+				roleMappings: b?.roleMappings ?? [],
 				secretSet: !!secrets[id],
 				callbackUrl: callbackUrl(id)
 			};
@@ -46,11 +53,21 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? '').trim();
 
-/** Prüfen und speichern; Zod-Fehler als 422 mit Meldung. */
+/** Zuordnungen „Wert beim Anbieter → Rolle“ aus den Formularzeilen (leere Zeilen entfallen) */
+function roleMappings(form: FormData): RoleMapping[] {
+	const roles = form.getAll('mapRole').map(String);
+	return form
+		.getAll('mapValue')
+		.map((v, i) => ({ value: String(v).trim(), roleId: roles[i] ?? '' }))
+		.filter((m) => m.value && m.roleId);
+}
+
+/** Prüfen und speichern; Zod-Fehler als 422 mit Meldung. `before`/`after`: Zuordnungen des Anbieters */
 async function save(
 	locals: App.Locals,
 	next: AuthProvidersConfig,
-	entered: Record<string, string | null>
+	entered: Record<string, string | null>,
+	mappings: { before?: RoleMapping[]; after?: RoleMapping[] } = {}
 ) {
 	const parsed = authProvidersSchema.safeParse(next);
 	if (!parsed.success) {
@@ -60,7 +77,14 @@ async function save(
 		});
 	}
 	try {
+		// Neu zugeordnete Rollen: nur, wer deren Rechte selbst hat (keine Rechteausweitung über den Anbieter)
+		const had = new Set((mappings.before ?? []).map((m) => m.roleId));
+		await assertCanGrantRoles(
+			locals.ctx,
+			(mappings.after ?? []).map((m) => m.roleId).filter((id) => !had.has(id))
+		);
 		const { dropped } = await updateAuthProviders(locals.ctx, parsed.data, entered);
+		await pruneProviderRoleGrants(parsed.data);
 		return {
 			success: true,
 			message: dropped.length ? t('admin-settings.login.savedSecretDropped') : t('admin.form.saved')
@@ -88,14 +112,19 @@ export const actions: Actions = {
 			enabled: form.get('enabled') === 'on',
 			clientId: text(form, 'clientId'),
 			...(id === 'microsoft' ? { tenantId: text(form, 'tenantId') } : {}),
-			...(id === 'gitlab' ? { issuer: text(form, 'issuer') } : {})
+			...(id === 'gitlab' ? { issuer: text(form, 'issuer') } : {}),
+			...(id === 'discord' ? { guildId: text(form, 'guildId') } : {}),
+			roleMappings: roleMappings(form)
 		};
 		const secret = enteredSecret(form, id);
 		const hasSecret = id in secret ? secret[id] !== null : !!secrets[id];
 		if (entry.enabled && (!entry.clientId || !hasSecret)) {
 			return fail(422, { message: t('admin-settings.login.missingCredentials') });
 		}
-		return save(locals, { ...config, builtin: { ...config.builtin, [id]: entry } }, secret);
+		return save(locals, { ...config, builtin: { ...config.builtin, [id]: entry } }, secret, {
+			before: config.builtin[id]?.roleMappings,
+			after: entry.roleMappings
+		});
 	},
 
 	saveOidc: async ({ request, locals }) => {
@@ -126,12 +155,18 @@ export const actions: Actions = {
 			discoveryUrl: text(form, 'discoveryUrl'),
 			clientId: text(form, 'clientId'),
 			scopes: scopes.length ? scopes : ['openid', 'email', 'profile'],
-			icon: config.oidc.find((p) => p.id === existing)?.icon
+			icon: text(form, 'icon') || undefined,
+			buttonLabel: text(form, 'buttonLabel') || undefined,
+			groupsClaim: text(form, 'groupsClaim') || undefined,
+			roleMappings: roleMappings(form)
 		};
 		const oidc = existing
 			? config.oidc.map((p) => (p.id === existing ? entry : p))
 			: [...config.oidc, entry];
-		return save(locals, { ...config, oidc }, enteredSecret(form, OIDC_PREFIX + id));
+		return save(locals, { ...config, oidc }, enteredSecret(form, OIDC_PREFIX + id), {
+			before: config.oidc.find((p) => p.id === existing)?.roleMappings,
+			after: entry.roleMappings
+		});
 	},
 
 	deleteOidc: async ({ request, locals }) => {
