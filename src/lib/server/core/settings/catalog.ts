@@ -183,6 +183,22 @@ export const CORE_SETTINGS: SettingDefinition[] = [
 		group: 'system'
 	}),
 
+	// Wartungsmodus (`core/system/maintenance-mode.ts`): nur wer selbst hinein darf, schaltet ihn (keine Selbstaussperrung)
+	g({
+		key: 'core.maintenance.enabled',
+		schema: z.boolean(),
+		default: false,
+		group: 'system',
+		writePermission: 'core.maintenance.access'
+	}),
+	g({
+		key: 'core.maintenance.message',
+		schema: str(500),
+		default: '',
+		group: 'system',
+		writePermission: 'core.maintenance.access'
+	}),
+
 	// Aufbewahrungsfristen (Core-Job `core.housekeeping`, täglich)
 	g({
 		key: 'core.retention.apiLogDays',

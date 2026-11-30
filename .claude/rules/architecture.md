@@ -200,6 +200,9 @@ kompiliert und zur Laufzeit geladen; eingebaute Module (`ATRIUM_MODULES_DIR`, De
   Stylesheet (Teil-Stylesheets brachen die Tailwind-Reihenfolge).
 - **Core-Update**: veraltete ABI ohne Kompilierfehler = „wird vorbereitet“ (`isModulePreparing`, auch harte Abhängige): Seiten/API 503 mit Hinweis,
   Administration → Module mit Hinweis und Selbst-Neuladen.
+  Solange irgendein Modul „wird vorbereitet“ (`anyModulePreparing`), ist zusätzlich der **Wartungsmodus** an (`core/system/maintenance-mode.ts`,
+  auch von Hand über `core.maintenance.enabled`): nur `core.maintenance.access` darf sich anmelden/arbeiten, sonst 503-Seite bzw. API 503
+  (`GET /health` ausgenommen). Durchsetzung: `hooks.server.ts` `maintenanceGate`, API-Router, Better-Auth `session.create.before`.
 
 ## Docker-Image (2026-11-28)
 - Laufzeit-`node_modules` = nur `dependencies` (`bun install --production --omit=peer`, musl-Varianten entfernt). Die Werkzeugkette des

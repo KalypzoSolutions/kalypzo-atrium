@@ -45,6 +45,28 @@
 		</Card.Content>
 	</Card.Root>
 
+	<Card.Root id="maintenance">
+		<Card.Header>
+			<Card.Title>{t('admin-settings.general.maintenanceTitle')}</Card.Title>
+			<Card.Description>
+				{t('admin-settings.general.maintenanceDescription')}
+			</Card.Description>
+		</Card.Header>
+		<Card.Content class="space-y-4">
+			{#if data.updating}
+				<Alert variant="info">
+					<AlertDescription>{t('admin-settings.general.maintenanceUpdating')}</AlertDescription>
+				</Alert>
+			{/if}
+			{#if data.canEdit && !data.canEditMaintenance}
+				<p class="text-xs text-muted-foreground">
+					{t('admin-settings.general.maintenanceNoAccess')}
+				</p>
+			{/if}
+			<SettingsForm fields={data.maintenanceFields} canEdit={data.canEditMaintenance} />
+		</Card.Content>
+	</Card.Root>
+
 	<Card.Root>
 		<Card.Header>
 			<Card.Title>{t('admin-settings.general.retentionTitle')}</Card.Title>

@@ -33,6 +33,7 @@ const CORE_PERMISSION_KEYS = [
 	'core.audit.view',
 	'core.system.reset',
 	'core.system.backup',
+	'core.maintenance.access',
 	'core.privacy.export'
 ] as const;
 

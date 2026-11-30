@@ -291,5 +291,13 @@
 	},
 	"core.auth.providerSecrets": {
 		"label": "Secrets der Anmelde-Anbieter"
+	},
+	"core.maintenance.enabled": {
+		"label": "Wartungsmodus aktiv",
+		"description": "Sperrt die App für alle Konten ohne das Recht „Während der Wartung anmelden“. Wer schon angemeldet ist, sieht die Wartungsseite."
+	},
+	"core.maintenance.message": {
+		"label": "Hinweis auf der Wartungsseite",
+		"description": "Optional, z. B. „Voraussichtlich bis 18 Uhr“. Leer = Standardtext."
 	}
 }

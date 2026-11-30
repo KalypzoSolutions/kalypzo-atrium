@@ -21,6 +21,8 @@ function providerError(code: string | null): string | null {
 	if (!code) return null;
 	if (code === 'signup_disabled') return t('login.errors.providerNoAccount');
 	if (code === 'account_not_linked') return t('login.errors.providerNotLinked');
+	// Wartungsmodus sperrt das Anlegen der Session (`session.create.before`), Better Auth leitet mit dem Code zurück
+	if (code === 'MAINTENANCE') return t('login.errors.maintenance');
 	return t('login.errors.providerFailed');
 }
 

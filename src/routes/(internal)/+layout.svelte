@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { AppSidebar, Topbar } from '$lib/components/layout';
 	import ImpersonationBanner from '$lib/components/layout/ImpersonationBanner.svelte';
+	import MaintenanceBanner from '$lib/components/layout/MaintenanceBanner.svelte';
 	import { t } from '$lib/i18n';
 	import { refreshNavBadges, seedNavBadges } from '$lib/sdk/client/nav-badges.svelte';
 
@@ -55,6 +56,12 @@
 	<div class="flex min-w-0 flex-1 flex-col">
 		{#if data.impersonation}
 			<ImpersonationBanner impersonation={data.impersonation} />
+		{/if}
+		{#if data.maintenance}
+			<MaintenanceBanner
+				reason={data.maintenance.reason}
+				canManage={data.permissions.includes('core.settings.view')}
+			/>
 		{/if}
 		{#if data.user}
 			<Topbar

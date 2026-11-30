@@ -21,6 +21,8 @@ import { isModulePreparing } from '$lib/server/core/modules/registry';
 import { isModuleEnabled } from '$lib/server/core/modules/service';
 import { getSetting } from '$lib/server/core/settings/service';
 import { applyAppearance, loadUserPrefs } from '$lib/server/core/settings/user-prefs';
+import { canBypassMaintenance, maintenanceState } from '$lib/server/core/system/maintenance-mode';
+import { maintenanceResponse } from '$lib/server/core/system/maintenance-page';
 
 const PUBLIC_PAGES = [
 	'/login',
@@ -36,6 +38,38 @@ const PUBLIC_PAGES = [
  * Modul-Bundles (`/_atrium/modules/…`, wie `/_app/` öffentlich – auch `/p/…`-Seiten brauchen sie): keine Session nötig
  */
 const PUBLIC_PREFIXES = ['/p/', '/branding/', '/_atrium/modules/'];
+/**
+ * Im Wartungsmodus für alle erreichbar: Anmelden/Passwort (die Sperre greift beim Anlegen der Session), Logo,
+ * Browser-Dateien und das Beenden von „Als Person handeln“. Öffentliche Modulseiten (`/p/…`) sind gesperrt.
+ */
+const MAINTENANCE_OPEN_PREFIXES = [
+	'/branding/',
+	'/_atrium/modules/',
+	'/_app/',
+	'/admin/impersonation/stop'
+];
+
+/** Wartungsseite (bzw. JSON für Client-Navigationen), wenn die Person nicht hinein darf – sonst `null` */
+async function maintenanceGate(event: Parameters<Handle>[0]['event']): Promise<Response | null> {
+	const path = event.url.pathname;
+	if (PUBLIC_PAGES.includes(path) || MAINTENANCE_OPEN_PREFIXES.some((p) => path.startsWith(p))) {
+		return null;
+	}
+	const state = await maintenanceState();
+	if (!state.active || canBypassMaintenance(event.locals.ctx.permissions)) return null;
+	const systemName = await getSetting<string>('core.system.name').catch(() => 'Kalypzo Atrium');
+	if (event.isDataRequest) {
+		// Client-Navigation (`__data.json`): SvelteKit zeigt die Meldung auf der Fehlerseite, Neuladen die Wartungsseite
+		return new Response(JSON.stringify({ message: t('maintenance.mode.api') }), {
+			status: 503,
+			headers: { 'content-type': 'application/json' }
+		});
+	}
+	return maintenanceResponse(state, {
+		systemName: String(systemName || 'Kalypzo Atrium'),
+		showLogin: !event.locals.user
+	});
+}
 
 if (!building && process.env.ATRIUM_VERIFY_ONLY === '1') {
 	// Probelauf des Supervisors: nur Module prüfen, keine Datenbank, dann beenden (lifecycle.ts)
@@ -155,6 +189,9 @@ const guard: Handle = async ({ event, resolve }) => {
 		) {
 			throw redirect(303, '/profile?tab=security&mustChange=1');
 		}
+		// Wartungsmodus (von Hand oder während des Neukompilierens nach einem Core-Update)
+		const blocked = await maintenanceGate(event);
+		if (blocked) return blocked;
 		// Moduloberfläche (auch eingebettet): deaktivierte Module sind nicht erreichbar. Ausnahme: Module, die nach einem
 		// Core-Update gerade neu kompiliert werden – deren Seiten-Load antwortet 503 mit Hinweis (Fehlerseite im Layout)
 		const m = /^\/(?:modules|p|embed)\/([^/]+)/.exec(path);

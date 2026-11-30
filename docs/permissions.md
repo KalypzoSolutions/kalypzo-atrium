@@ -44,6 +44,7 @@
 | `core.audit.view` | Audit-Logs ansehen |
 | `core.system.reset` | Datenbereiche zurücksetzen (`/admin/reset`: Vorschau, Passwort, Pflicht-Export, Bestätigungswort) – **admin-gleich** |
 | `core.system.backup` | Datensicherung: Gesamt-Export (verschlüsselt, inkl. Zugangsdaten) und Import (`/admin/backup`) – **admin-gleich** |
+| `core.maintenance.access` | Während des Wartungsmodus anmelden und arbeiten (Seiten und API) sowie den Wartungsmodus unter Einstellungen → Allgemein schalten (siehe `docs/deployment.md` → „Wartungsmodus“) |
 | `core.privacy.export` | Datenauskunft (Art. 15/20 DSGVO, `/admin/privacy`): alle Daten einer Person aus allen Modulen exportieren (inkl. Gesundheitsdaten) – **admin-gleich** |
 
 Quelle: `CORE_PERMISSIONS` in `src/lib/server/core/permissions/catalog.ts`; die Tabelle muss jeden Schlüssel enthalten.

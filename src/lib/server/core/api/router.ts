@@ -12,6 +12,7 @@ import { isModulePreparing } from '../modules/registry';
 import { isModuleEnabled } from '../modules/service';
 import { has } from '../permissions/service';
 import { hit } from '../rate-limit';
+import { canBypassMaintenance, maintenanceState } from '../system/maintenance-mode';
 import { newId } from '../util';
 import { matchEndpoint } from './registry';
 import { requestIdFrom } from './request-id';
@@ -169,6 +170,8 @@ async function logAccess(row: typeof schema.apiLog.$inferInsert): Promise<void> 
 
 /** Endpunkte, die nicht im `api_log` landen (Health-Check alle 30 s) */
 const UNLOGGED = new Set(['GET /health']);
+/** Auch im Wartungsmodus offen: Health-Prüfung von Supervisor und Docker (sonst Rückfall nach jedem Core-Update) */
+const MAINTENANCE_EXEMPT = new Set(['GET /health']);
 
 /** Längere Pfadsegmente aus Buchstaben/Ziffern/`-_` gelten als Token oder ID und werden maskiert. */
 const TOKENISH = /^[A-Za-z0-9_-]{16,}$/;
@@ -254,6 +257,16 @@ async function execute(
 
 	// Ab hier in der Sprache des Kontos (Session oder Besitzer*in des API-Keys), sonst die des Requests
 	const own = state.ctx.userId ? await userLocale(state.ctx.userId) : null;
+	// Wartungsmodus: nur Sessions/API-Keys mit `core.maintenance.access` (auch öffentliche Endpunkte gesperrt)
+	if (
+		!MAINTENANCE_EXEMPT.has(`${endpoint.method} ${endpoint.fullPath}`) &&
+		!canBypassMaintenance(state.ctx.permissions) &&
+		(await maintenanceState()).active
+	) {
+		const r = errorResponse(errors.unavailable(t('maintenance.mode.api')), requestId);
+		r.headers.set('retry-after', '60');
+		return r;
+	}
 	const run = () => authorized(request, url, ip, requestId, state, match, viaSession);
 	if (own && own !== getLocale()) {
 		return withLocale(own, () => run().catch((e: unknown) => errorResponse(e, requestId)));

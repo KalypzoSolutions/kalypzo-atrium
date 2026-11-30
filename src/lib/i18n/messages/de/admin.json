@@ -46,7 +46,7 @@
 		"settings-general": {
 			"label": "Allgemein",
 			"description": "Systemname, Name, Anschrift und Kontakt der Organisation.",
-			"keywords": "Systemname, Organisation, Verein, Anschrift, Adresse, Telefon, Kontakt, Sprache"
+			"keywords": "Systemname, Organisation, Verein, Anschrift, Adresse, Telefon, Kontakt, Sprache, Wartung, Wartungsmodus"
 		},
 		"settings-design": {
 			"label": "Design",

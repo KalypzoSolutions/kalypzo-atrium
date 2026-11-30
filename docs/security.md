@@ -75,6 +75,14 @@ Zentral und serverseitig: `core.permissions.require`, API-Router, Services. Schu
 - `core.database` enthält nur noch `forModule` (kein `db`/`transaction` ohne `search_path` im SDK; die Schema-Trennung bleibt trotzdem eine Konvention, siehe „Bekannte Einschränkungen“).
 - Tests: `tests/integration/core-service-guards.test.ts`.
 
+## Wartungsmodus
+
+`core/system/maintenance-mode.ts`: von Hand (`core.maintenance.enabled`) oder automatisch während des Neukompilierens nach einem Core-Update.
+Durchgesetzt an drei Stellen: `hooks.server.ts` (Seiten, auch `/p/…`), API-Router (alle Endpunkte außer `GET /health`, für Sessions **und**
+API-Keys – Scope zählt) und Better-Auth-`databaseHooks.session.create.before` (jede neue Session: Passwort, 2FA, QR). Die Anmeldesperre greift
+erst nach der Passwortprüfung (Code `MAINTENANCE`), falsche Passwörter bleiben „falsche Zugangsdaten“. Schalten nur mit `core.maintenance.access`
+(`writePermission`), damit sich niemand selbst aussperrt.
+
 ## Öffentliche Modul-Endpoints
 
 Modul-Endpoints verlangen standardmäßig eine Berechtigung (`permission: null` wird abgelehnt). Ein Modul kann einzelne Endpoints **bewusst** anonym erreichbar machen (Opt-in), z. B. für ein öffentliches Anmeldeformular:
