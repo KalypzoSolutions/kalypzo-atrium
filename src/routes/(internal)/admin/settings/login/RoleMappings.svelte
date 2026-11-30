@@ -32,7 +32,7 @@
 <fieldset class="space-y-2" aria-describedby="{id}-map-hint">
 	<legend class="text-sm font-medium">{t('admin-settings.login.roleMappings')}</legend>
 	<p id="{id}-map-hint" class="text-xs text-muted-foreground">{hint}</p>
-	{#each rows as row, i}
+	{#each rows as row, i (row)}
 		<div class="flex items-center gap-2">
 			<Input
 				name="mapValue"
