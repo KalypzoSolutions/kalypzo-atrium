@@ -10,6 +10,8 @@
 
 	let { data, children } = $props();
 	const fullBleed = $derived((page.data as { fullBleed?: boolean }).fullBleed === true);
+	// Modulseiten nutzen die volle Breite; Kernseiten bleiben auf max-w-6xl begrenzt
+	const moduleRoute = $derived(page.route.id?.startsWith('/(internal)/modules/') ?? false);
 
 	// Seitenleiste ein-/ausklappen: Startwert vom Server (Cookie), Wahl je Gerät im Cookie `sidebar`
 	let sidebarCollapsed = $state(untrack(() => data.sidebarCollapsed));
@@ -83,7 +85,7 @@
 			</main>
 		{:else}
 			<main id="main" tabindex="-1" class="flex-1 p-4 outline-none sm:p-6 lg:p-8">
-				<div class="mx-auto max-w-6xl"> {@render children()} </div>
+				<div class={moduleRoute ? '' : 'mx-auto max-w-6xl'}> {@render children()} </div>
 			</main>
 		{/if}
 	</div>
