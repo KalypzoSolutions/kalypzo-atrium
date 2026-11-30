@@ -30,7 +30,8 @@ import {
 } from './auth-limits';
 import { CLIENT_IP_HEADER, currentClientIp } from './client-ip';
 import { maskEmail, maskEmailInput } from './mask-email';
-import { currentProviders, providersVersion } from './providers';
+import { syncProviderRoles } from './provider-roles';
+import { currentProviders, providersVersion, readProviderSettings } from './providers';
 import { qrLoginPlugin } from './qr-login-plugin';
 
 /** Payload eines Bestätigungs-Tokens (JWT) lesen, ohne Prüfung – nur zur Unterscheidung der Abläufe. */
@@ -407,6 +408,11 @@ function createAuth(opts: { sveltekitCookies: boolean }) {
 							// Erfolgreich verbunden (Profil): Konto der laufenden Session
 							const current = await getSessionFromCtx(ctx).catch(() => null);
 							if (current) {
+								await syncProviderRoles(
+									(await readProviderSettings()).config,
+									current.user.id,
+									provider
+								);
 								await logAudit({
 									action: 'core.auth.provider_linked',
 									actor: { type: 'user', id: current.user.id, name: maskEmail(current.user.email) },
@@ -418,6 +424,8 @@ function createAuth(opts: { sveltekitCookies: boolean }) {
 						}
 						return;
 					}
+					// Rollen vom Anbieter abgleichen (auch vor dem 2FA-Schritt; Rechte erst mit Session wirksam)
+					await syncProviderRoles((await readProviderSettings()).config, session.user.id, provider);
 					if ((session.user as { twoFactorEnabled?: boolean | null }).twoFactorEnabled) {
 						// Wie beim Passwort-Login: Session wieder weg, Code-Schritt auf der Login-Seite
 						deleteSessionCookie(ctx, true);

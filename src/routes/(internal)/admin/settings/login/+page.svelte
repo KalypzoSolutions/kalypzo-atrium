@@ -18,11 +18,14 @@
 	import * as Card from '$lib/components/ui/card';
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import * as Dialog from '$lib/components/ui/dialog';
+	import { IconPicker } from '$lib/components/ui/icon-picker';
 	import { Input } from '$lib/components/ui/input';
+	import * as Popover from '$lib/components/ui/popover';
 	import { Switch } from '$lib/components/ui/switch';
 	import { t } from '$lib/i18n';
 	import { submitHandler } from '../../_shared/form-utils';
 	import type { PageData } from './$types';
+	import RoleMappings from './RoleMappings.svelte';
 
 	let { data }: { data: PageData } = $props();
 	type Oidc = PageData['oidc'][number];
@@ -33,14 +36,35 @@
 	let deleteOpen = $state(false);
 	let toDelete = $state<Oidc | null>(null);
 	let deleteForm = $state<HTMLFormElement | null>(null);
+	// Knopf-Vorschau im Dialog
+	let name = $state('');
+	let icon = $state('');
+	let buttonLabel = $state('');
+	let iconOpen = $state(false);
 
 	const handler = (key: string, after?: () => void) =>
 		submitHandler({ busy: (b) => (busy = b ? key : null), success: () => after?.() });
 
 	function openDialog(p: Oidc | null) {
 		editing = p;
+		name = p?.name ?? '';
+		icon = p?.icon ?? '';
+		buttonLabel = p?.buttonLabel ?? '';
 		dialogOpen = true;
 	}
+
+	const mapHints: Record<string, string> = {
+		microsoft: t('admin-settings.login.mapHintMicrosoft'),
+		discord: t('admin-settings.login.mapHintDiscord'),
+		github: t('admin-settings.login.mapHintGithub'),
+		gitlab: t('admin-settings.login.mapHintGitlab')
+	};
+	const mapPlaceholders: Record<string, string> = {
+		microsoft: '00000000-0000-0000-0000-000000000000',
+		discord: '123456789012345678',
+		github: 'meine-org/vorstand',
+		gitlab: 'meine-gruppe/team'
+	};
 
 	async function copy(url: string) {
 		try {
@@ -95,7 +119,7 @@
 						method="POST"
 						action="?/saveBuiltin"
 						use:enhance={handler(p.id)}
-						class="flex h-full flex-col"
+						class="flex h-full flex-col gap-(--card-spacing)"
 					>
 						<input type="hidden" name="id" value={p.id} />
 						<Card.Header>
@@ -117,7 +141,7 @@
 								</div>
 							</div>
 						</Card.Header>
-						<Card.Content class="flex-1 space-y-4 pt-4">
+						<Card.Content class="flex-1 space-y-4">
 							<FormField label={t('admin-settings.login.clientId')} id="{p.id}-clientId">
 								<Input
 									id="{p.id}-clientId"
@@ -178,6 +202,31 @@
 										disabled={!data.canEdit}
 									/>
 								</FormField>
+							{/if}
+							{#if p.id === 'discord'}
+								<FormField
+									label={t('admin-settings.login.guildId')}
+									id="{p.id}-guild"
+									hint={t('admin-settings.login.guildIdHint')}
+								>
+									<Input
+										id="{p.id}-guild"
+										name="guildId"
+										inputmode="numeric"
+										value={p.guildId}
+										disabled={!data.canEdit}
+									/>
+								</FormField>
+							{/if}
+							{#if p.id !== 'google'}
+								<RoleMappings
+									id={p.id}
+									mappings={p.roleMappings}
+									roles={data.roles}
+									hint={mapHints[p.id] ?? ''}
+									placeholder={mapPlaceholders[p.id] ?? ''}
+									disabled={!data.canEdit}
+								/>
 							{/if}
 							{@render callback(p.callbackUrl, p.id)}
 						</Card.Content>
@@ -292,10 +341,55 @@
 						name="name"
 						required
 						maxlength={60}
-						value={editing?.name ?? ''}
+						bind:value={name}
 						placeholder={t('admin-settings.login.namePlaceholder')}
 					/>
 				</FormField>
+				<div class="grid gap-4 sm:grid-cols-[auto_1fr]">
+					<FormField label={t('admin-settings.login.icon')} id="oidc-icon">
+						<input type="hidden" name="icon" value={icon} />
+						<Popover.Root bind:open={iconOpen}>
+							<Popover.Trigger>
+								{#snippet child({ props })}
+									<Button {...props} id="oidc-icon" type="button" variant="outline">
+										<ProviderIcon provider="" {icon} />
+										{t('admin-settings.login.chooseIcon')}
+									</Button>
+								{/snippet}
+							</Popover.Trigger>
+							<Popover.Content class="max-h-96 w-80 overflow-y-auto">
+								<IconPicker
+									value={icon || null}
+									label={t('admin-settings.login.icon')}
+									onchange={(v) => {
+										icon = v;
+										iconOpen = false;
+									}}
+								/>
+							</Popover.Content>
+						</Popover.Root>
+					</FormField>
+					<FormField
+						label={t('admin-settings.login.buttonLabel')}
+						id="oidc-label"
+						hint={t('admin-settings.login.buttonLabelHint')}
+					>
+						<Input
+							id="oidc-label"
+							name="buttonLabel"
+							maxlength={60}
+							bind:value={buttonLabel}
+							placeholder={t('login.continueWith', { name: name || 'Keycloak' })}
+						/>
+					</FormField>
+				</div>
+				<div class="space-y-1">
+					<div class="text-xs text-muted-foreground">{t('admin-settings.login.preview')}</div>
+					<Button type="button" variant="outline" class="pointer-events-none w-full" tabindex={-1}>
+						<ProviderIcon provider="" {icon} />
+						{buttonLabel || t('login.continueWith', { name: name || 'Keycloak' })}
+					</Button>
+				</div>
 				<FormField
 					label={t('admin-settings.login.discoveryUrl')}
 					id="oidc-discovery"
@@ -357,6 +451,26 @@
 					<Switch id="oidc-enabled" name="enabled" checked={editing?.enabled ?? true} />
 					<label for="oidc-enabled">{t('admin-settings.login.enabled')}</label>
 				</div>
+				<FormField
+					label={t('admin-settings.login.groupsClaim')}
+					id="oidc-claim"
+					hint={t('admin-settings.login.groupsClaimHint')}
+				>
+					<Input
+						id="oidc-claim"
+						name="groupsClaim"
+						maxlength={120}
+						value={editing?.groupsClaim ?? ''}
+						placeholder={t('admin-settings.login.groupsClaimPlaceholder')}
+					/>
+				</FormField>
+				<RoleMappings
+					id="oidc"
+					mappings={editing?.roleMappings ?? []}
+					roles={data.roles}
+					hint={t('admin-settings.login.mapHintOidc')}
+					placeholder={t('admin-settings.login.mapPlaceholderOidc')}
+				/>
 				{#if editing}
 					{@render callback(editing.callbackUrl, 'oidc-dialog')}
 				{:else}

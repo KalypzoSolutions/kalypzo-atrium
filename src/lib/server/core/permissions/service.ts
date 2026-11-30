@@ -12,6 +12,7 @@ import {
 	PERMISSION_PATTERN,
 	PRIVILEGED_PERMISSIONS
 } from './catalog';
+import { grantActive } from './grants';
 
 export function assertPermissionKey(key: string): void {
 	if (!PERMISSION_PATTERN.test(key)) {
@@ -52,7 +53,7 @@ export async function getUserPermissions(userId: string, tx?: DbOrTx): Promise<S
 	// Ohne übergebene Transaktion den kurzen Modulstatus-Cache nutzen (#23: je Request eine Query weniger)
 	const enabled = await enabledModuleIds(tx);
 	return new Set(
-		[...rows, ...direct, ...granted.filter((g) => enabled.has(g.grantModuleId))]
+		[...rows, ...direct, ...granted.filter((g) => grantActive(g.grantModuleId, enabled))]
 			.filter((r) => r.moduleId === 'core' || enabled.has(r.moduleId))
 			.map((r) => r.key)
 	);

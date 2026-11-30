@@ -4,6 +4,13 @@ import { z } from 'zod';
 export const BUILTIN_PROVIDER_IDS = ['google', 'microsoft', 'discord', 'github', 'gitlab'] as const;
 export type BuiltinProviderId = (typeof BUILTIN_PROVIDER_IDS)[number];
 
+/** Zusätzliche Scopes, damit der Anbieter Gruppen/Rollen herausgibt (nur mit Rollen-Zuordnung) */
+export const ROLE_SCOPES: Partial<Record<BuiltinProviderId, string[]>> = {
+	discord: ['guilds.members.read'],
+	github: ['read:org'],
+	gitlab: ['openid']
+};
+
 /** Präfix der Better-Auth-ID eigener OIDC-Anbieter (keine Kollision mit den festen) */
 export const OIDC_PREFIX = 'oidc-';
 
@@ -20,6 +27,14 @@ const https = (max: number) =>
 			}
 		}, 'https://…');
 
+/** Wert beim Anbieter (Gruppe, Team, Discord-Rollen-ID …) → Rolle in Atrium */
+const roleMappingSchema = z.object({
+	value: z.string().trim().min(1).max(200),
+	roleId: z.string().min(1).max(100)
+});
+export type RoleMapping = z.infer<typeof roleMappingSchema>;
+const roleMappings = z.array(roleMappingSchema).max(50).optional();
+
 const builtinSchema = z.object({
 	enabled: z.boolean().default(false),
 	clientId: z.string().trim().max(500).default(''),
@@ -31,7 +46,10 @@ const builtinSchema = z.object({
 		.regex(/^[A-Za-z0-9.-]*$/)
 		.optional(),
 	/** Nur GitLab: eigene Instanz (leer = gitlab.com) */
-	issuer: z.union([z.literal(''), https(300)]).optional()
+	issuer: z.union([z.literal(''), https(300)]).optional(),
+	/** Nur Discord: Server, dessen Rollen zählen */
+	guildId: z.union([z.literal(''), z.string().regex(/^\d{5,25}$/)]).optional(),
+	roleMappings
 });
 
 const oidcSchema = z.object({
@@ -44,7 +62,18 @@ const oidcSchema = z.object({
 		.array(z.string().regex(/^[\w.:/-]{1,100}$/))
 		.max(20)
 		.default(['openid', 'email', 'profile']),
-	icon: z.string().max(60).optional()
+	/** Lucide-Icon-Name für den Knopf auf der Anmeldeseite */
+	icon: z
+		.string()
+		.regex(/^[a-z0-9-]{1,60}$/)
+		.optional(),
+	/** Eigene Beschriftung des Knopfs (leer = „Weiter mit {name}“) */
+	buttonLabel: z.string().trim().max(60).optional(),
+	/** Claim mit Gruppen/Rollen, auch verschachtelt (`realm_access.roles`); leer = `groups` */
+	groupsClaim: z
+		.union([z.literal(''), z.string().regex(/^[\w:-]{1,60}(\.[\w:-]{1,60}){0,4}$/)])
+		.optional(),
+	roleMappings
 });
 
 export const authProvidersSchema = z.object({
@@ -126,7 +155,7 @@ export interface ResolvedProviders {
 		requireIdTokenVerification: true;
 	}[];
 	/** Knöpfe auf der Login-Seite (Reihenfolge wie in der Verwaltung) */
-	buttons: { id: string; name: string; icon: string }[];
+	buttons: { id: string; name: string; icon: string; label?: string }[];
 }
 
 const BUILTIN_NAMES: Record<BuiltinProviderId, string> = {
@@ -159,7 +188,9 @@ export function buildProviders(
 			disableSignUp: true,
 			disableImplicitSignUp: true,
 			...(id === 'microsoft' ? { tenantId: b.tenantId || 'common' } : {}),
-			...(id === 'gitlab' && b.issuer ? { issuer: b.issuer } : {})
+			...(id === 'gitlab' && b.issuer ? { issuer: b.issuer } : {}),
+			// Rollen-Zuordnung braucht Zugriff auf Gruppen/Serverrollen
+			...(b.roleMappings?.length && ROLE_SCOPES[id] ? { scope: ROLE_SCOPES[id] } : {})
 		};
 		out.buttons.push({ id, name: BUILTIN_NAMES[id], icon: id });
 	}
@@ -177,7 +208,12 @@ export function buildProviders(
 			disableSignUp: true,
 			requireIdTokenVerification: true
 		});
-		out.buttons.push({ id: providerId, name: p.name, icon: p.icon || 'key-round' });
+		out.buttons.push({
+			id: providerId,
+			name: p.name,
+			icon: p.icon || 'key-round',
+			...(p.buttonLabel ? { label: p.buttonLabel } : {})
+		});
 	}
 	return out;
 }

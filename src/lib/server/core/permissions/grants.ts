@@ -9,6 +9,14 @@ import { type DbOrTx, getDb, schema } from '../database/client';
 import { enabledModuleIds } from '../modules/state';
 import { assertCanGrant, permissionsOfRole } from './service';
 
+/** Quelle von Rollen aus Anmelde-Anbietern (`auth:<anbieter>`, siehe `auth/provider-roles.ts`) – kein Modul */
+export const PROVIDER_GRANT_PREFIX = 'auth:';
+
+/** Gilt eine Verleihung? Module nur, solange aktiv; Anmelde-Anbieter immer (Abgleich bei der Anmeldung). */
+export function grantActive(source: string, enabledModules: ReadonlySet<string>): boolean {
+	return source.startsWith(PROVIDER_GRANT_PREFIX) || enabledModules.has(source);
+}
+
 export interface ModuleRoleGrant {
 	userId: string;
 	roleIds: string[];
@@ -61,7 +69,7 @@ export async function moduleGrantRoleIds(userId: string, tx?: DbOrTx): Promise<s
 		.where(eq(schema.userRoleGrant.userId, userId));
 	if (!rows.length) return [];
 	const enabled = await enabledModuleIds(tx);
-	return [...new Set(rows.filter((r) => enabled.has(r.moduleId)).map((r) => r.roleId))];
+	return [...new Set(rows.filter((r) => grantActive(r.moduleId, enabled)).map((r) => r.roleId))];
 }
 
 /** Alle Verleihungen eines Moduls (Anzeige, Tests). */
