@@ -37,6 +37,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 				issuer: b?.issuer ?? '',
 				guildId: b?.guildId ?? '',
 				roleMappings: b?.roleMappings ?? [],
+				restrictToMappings: b?.restrictToMappings ?? false,
+				allowSignUp: b?.allowSignUp ?? false,
 				secretSet: !!secrets[id],
 				callbackUrl: callbackUrl(id)
 			};
@@ -61,6 +63,12 @@ function roleMappings(form: FormData): RoleMapping[] {
 		.map((v, i) => ({ value: String(v).trim(), roleId: roles[i] ?? '' }))
 		.filter((m) => m.value && m.roleId);
 }
+
+/** Zugang: nur passende Zuordnung, Registrierung erlauben */
+const access = (form: FormData) => ({
+	restrictToMappings: form.get('restrictToMappings') === 'on',
+	allowSignUp: form.get('allowSignUp') === 'on'
+});
 
 /** Prüfen und speichern; Zod-Fehler als 422 mit Meldung. `before`/`after`: Zuordnungen des Anbieters */
 async function save(
@@ -114,7 +122,8 @@ export const actions: Actions = {
 			...(id === 'microsoft' ? { tenantId: text(form, 'tenantId') } : {}),
 			...(id === 'gitlab' ? { issuer: text(form, 'issuer') } : {}),
 			...(id === 'discord' ? { guildId: text(form, 'guildId') } : {}),
-			roleMappings: roleMappings(form)
+			roleMappings: roleMappings(form),
+			...access(form)
 		};
 		const secret = enteredSecret(form, id);
 		const hasSecret = id in secret ? secret[id] !== null : !!secrets[id];
@@ -158,7 +167,8 @@ export const actions: Actions = {
 			icon: text(form, 'icon') || undefined,
 			buttonLabel: text(form, 'buttonLabel') || undefined,
 			groupsClaim: text(form, 'groupsClaim') || undefined,
-			roleMappings: roleMappings(form)
+			roleMappings: roleMappings(form),
+			...access(form)
 		};
 		const oidc = existing
 			? config.oidc.map((p) => (p.id === existing ? entry : p))

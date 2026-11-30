@@ -1,4 +1,4 @@
-import { betterAuth } from 'better-auth';
+import { type BetterAuthPlugin, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { deleteSessionCookie } from 'better-auth/cookies';
@@ -30,7 +30,7 @@ import {
 } from './auth-limits';
 import { CLIENT_IP_HEADER, currentClientIp } from './client-ip';
 import { maskEmail, maskEmailInput } from './mask-email';
-import { syncProviderRoles } from './provider-roles';
+import { providerAccessAllowed, syncProviderRoles } from './provider-roles';
 import { currentProviders, providersVersion, readProviderSettings } from './providers';
 import { qrLoginPlugin } from './qr-login-plugin';
 
@@ -89,6 +89,32 @@ export function isProviderCallback(path: string | undefined): boolean {
 	return !!path?.startsWith('/callback/');
 }
 
+/**
+ * Anbieter mit „nur passende Zuordnung“: Wer nicht passt, kommt nicht herein – geprüft beim Abruf der Profildaten,
+ * also bevor Better Auth ein Konto anlegt oder verknüpft. Steht nach `genericOAuth` (umfasst eigene OIDC-Anbieter).
+ */
+const providerAccessPlugin = {
+	id: 'atrium-provider-access',
+	init(ctx) {
+		for (const p of ctx.socialProviders) {
+			const getUserInfo = p.getUserInfo.bind(p);
+			p.getUserInfo = async (tokens) => {
+				const info = await getUserInfo(tokens);
+				if (
+					info &&
+					!(await providerAccessAllowed((await readProviderSettings()).config, p.id, tokens))
+				) {
+					// wie `ctx.redirect` im Rückruf
+					throw new APIError('FOUND', undefined, {
+						location: '/login?error=provider_access_denied'
+					});
+				}
+				return info;
+			};
+		}
+	}
+} satisfies BetterAuthPlugin;
+
 function createAuth(opts: { sveltekitCookies: boolean }) {
 	const e = env();
 	const secure = e.ORIGIN.startsWith('https://');
@@ -98,6 +124,7 @@ function createAuth(opts: { sveltekitCookies: boolean }) {
 		twoFactor({ issuer: 'Kalypzo Atrium' }),
 		qrLoginPlugin(),
 		...(providers.oidc.length ? [genericOAuth({ config: providers.oidc })] : []),
+		providerAccessPlugin,
 		...(opts.sveltekitCookies ? [sveltekitCookies(getRequestEvent)] : [])
 	];
 

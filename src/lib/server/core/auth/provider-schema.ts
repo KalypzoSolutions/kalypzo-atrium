@@ -34,6 +34,10 @@ const roleMappingSchema = z.object({
 });
 export type RoleMapping = z.infer<typeof roleMappingSchema>;
 const roleMappings = z.array(roleMappingSchema).max(50).optional();
+/** Anmeldung nur, wenn eine Rollen-Zuordnung passt (z. B. Discord-Server/-Rolle) */
+const restrictToMappings = z.boolean().optional();
+/** Unbekannte Personen bekommen beim ersten Anmelden ein Konto (siehe `signUpAllowed`) */
+const allowSignUp = z.boolean().optional();
 
 const builtinSchema = z.object({
 	enabled: z.boolean().default(false),
@@ -49,7 +53,9 @@ const builtinSchema = z.object({
 	issuer: z.union([z.literal(''), https(300)]).optional(),
 	/** Nur Discord: Server, dessen Rollen zählen */
 	guildId: z.union([z.literal(''), z.string().regex(/^\d{5,25}$/)]).optional(),
-	roleMappings
+	roleMappings,
+	restrictToMappings,
+	allowSignUp
 });
 
 const oidcSchema = z.object({
@@ -73,7 +79,9 @@ const oidcSchema = z.object({
 	groupsClaim: z
 		.union([z.literal(''), z.string().regex(/^[\w:-]{1,60}(\.[\w:-]{1,60}){0,4}$/)])
 		.optional(),
-	roleMappings
+	roleMappings,
+	restrictToMappings,
+	allowSignUp
 });
 
 export const authProvidersSchema = z.object({
@@ -151,7 +159,7 @@ export interface ResolvedProviders {
 		clientId: string;
 		clientSecret?: string;
 		scopes: string[];
-		disableSignUp: true;
+		disableSignUp: boolean;
 		requireIdTokenVerification: true;
 	}[];
 	/** Knöpfe auf der Login-Seite (Reihenfolge wie in der Verwaltung) */
@@ -170,6 +178,17 @@ export function builtinName(id: BuiltinProviderId): string {
 	return BUILTIN_NAMES[id];
 }
 
+/**
+ * Registrierung über den Anbieter: bei festen Anbietern (Discord, GitHub … – dort kann jede*r ein Konto haben)
+ * nur zusammen mit „nur passende Zuordnung“, bei eigenen OIDC-Anbietern auch ohne.
+ */
+export function signUpAllowed(
+	p: Pick<BuiltinProviderConfig, 'allowSignUp' | 'restrictToMappings' | 'roleMappings'>,
+	oidc: boolean
+): boolean {
+	return !!p.allowSignUp && (oidc || (!!p.restrictToMappings && !!p.roleMappings?.length));
+}
+
 /** Rein (ohne DB/Netz): aus Einstellungen die Better-Auth-Konfiguration bauen. */
 export function buildProviders(
 	cfg: AuthProvidersConfig,
@@ -184,9 +203,9 @@ export function buildProviders(
 		out.social[id] = {
 			clientId: b.clientId,
 			clientSecret: secret,
-			// Konten legt nur die Verwaltung an: Anmeldung verknüpft höchstens ein bestehendes Konto
-			disableSignUp: true,
-			disableImplicitSignUp: true,
+			// Ohne Registrierung legt nur die Verwaltung Konten an: Anmeldung verknüpft höchstens ein bestehendes
+			disableSignUp: !signUpAllowed(b, false),
+			disableImplicitSignUp: !signUpAllowed(b, false),
 			...(id === 'microsoft' ? { tenantId: b.tenantId || 'common' } : {}),
 			...(id === 'gitlab' && b.issuer ? { issuer: b.issuer } : {}),
 			// Rollen-Zuordnung braucht Zugriff auf Gruppen/Serverrollen
@@ -205,7 +224,7 @@ export function buildProviders(
 			clientId: p.clientId,
 			...(secret ? { clientSecret: secret } : {}),
 			scopes: p.scopes,
-			disableSignUp: true,
+			disableSignUp: !signUpAllowed(p, true),
 			requireIdTokenVerification: true
 		});
 		out.buttons.push({

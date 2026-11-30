@@ -1,8 +1,10 @@
 <script lang="ts">
-	// Zuordnung „Wert beim Anbieter → Rolle“; sendet je Zeile `mapValue` und `mapRole` mit dem Formular.
+	// Zuordnung „Wert beim Anbieter → Rolle“; sendet je Zeile `mapValue` und `mapRole` mit dem Formular,
+	// dazu `restrictToMappings` und `allowSignUp` (Zugang über den Anbieter).
 	import Plus from '@lucide/svelte/icons/plus';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { Button } from '$lib/components/ui/button';
+	import { Checkbox } from '$lib/components/ui/checkbox';
 	import { Input } from '$lib/components/ui/input';
 	import { SelectField } from '$lib/components/ui/select-field';
 	import { t } from '$lib/i18n';
@@ -13,6 +15,9 @@
 		roles,
 		hint,
 		placeholder,
+		restrictToMappings = false,
+		allowSignUp = false,
+		oidc = false,
 		disabled = false
 	}: {
 		id: string;
@@ -20,12 +25,20 @@
 		roles: { id: string; name: string }[];
 		hint: string;
 		placeholder: string;
+		restrictToMappings?: boolean;
+		allowSignUp?: boolean;
+		/** Eigener OIDC-Anbieter: Registrierung auch ohne Einschränkung möglich */
+		oidc?: boolean;
 		disabled?: boolean;
 	} = $props();
 
 	// Startwert aus den Props, danach lokal bearbeitet
 	// svelte-ignore state_referenced_locally
 	let rows = $state(mappings.map((m) => ({ ...m })));
+	// svelte-ignore state_referenced_locally
+	let restrict = $state(restrictToMappings);
+	// svelte-ignore state_referenced_locally
+	let signUp = $state(allowSignUp);
 	const options = $derived(roles.map((r) => ({ value: r.id, label: r.name })));
 </script>
 
@@ -76,4 +89,20 @@
 			{t('admin-settings.login.mapAdd')}
 		</Button>
 	{/if}
+	<div class="flex items-center gap-2 pt-2 text-sm">
+		<Checkbox id="{id}-restrict" name="restrictToMappings" bind:checked={restrict} {disabled} />
+		<label for="{id}-restrict">{t('admin-settings.login.restrictToMappings')}</label>
+	</div>
+	<div class="flex items-center gap-2 text-sm">
+		<Checkbox
+			id="{id}-signup"
+			name="allowSignUp"
+			bind:checked={signUp}
+			disabled={disabled || (!oidc && !restrict)}
+		/>
+		<label for="{id}-signup">{t('admin-settings.login.allowSignUp')}</label>
+	</div>
+	<p class="text-xs text-muted-foreground">
+		{t(oidc ? 'admin-settings.login.accessHintOidc' : 'admin-settings.login.accessHint')}
+	</p>
 </fieldset>

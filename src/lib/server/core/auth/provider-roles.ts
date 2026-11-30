@@ -35,14 +35,16 @@ export function matchRoles(values: string[], mappings: RoleMapping[]): string[] 
 	];
 }
 
+function providerConfig(cfg: AuthProvidersConfig, providerId: string) {
+	return providerId.startsWith(OIDC_PREFIX)
+		? cfg.oidc.find((o) => OIDC_PREFIX + o.id === providerId)
+		: cfg.builtin[providerId as BuiltinProviderId];
+}
+
 /** Zuordnungen eines Anbieters (leer = Anbieter verleiht keine Rollen) */
 export function providerMappings(cfg: AuthProvidersConfig, providerId: string): RoleMapping[] {
-	if (providerId.startsWith(OIDC_PREFIX)) {
-		const p = cfg.oidc.find((o) => OIDC_PREFIX + o.id === providerId);
-		return p?.enabled ? (p.roleMappings ?? []) : [];
-	}
-	const b = cfg.builtin[providerId as BuiltinProviderId];
-	return b?.enabled ? (b.roleMappings ?? []) : [];
+	const p = providerConfig(cfg, providerId);
+	return p?.enabled ? (p.roleMappings ?? []) : [];
 }
 
 function idTokenClaims(idToken: string | null): Record<string, unknown> {
@@ -129,6 +131,28 @@ async function providerValues(
 		default:
 			return null;
 	}
+}
+
+/**
+ * Darf sich diese Person über den Anbieter anmelden (bzw. registrieren)? Mit „nur passende Zuordnung“ muss ein
+ * Wert passen; ist der Anbieter nicht erreichbar, wird abgelehnt.
+ */
+export async function providerAccessAllowed(
+	cfg: AuthProvidersConfig,
+	providerId: string,
+	tokens: { accessToken?: string | null; idToken?: string | null }
+): Promise<boolean> {
+	if (!providerConfig(cfg, providerId)?.restrictToMappings) return true;
+	const mappings = providerMappings(cfg, providerId);
+	if (!mappings.length) return false;
+	const values = await providerValues(cfg, providerId, {
+		accessToken: tokens.accessToken ?? null,
+		idToken: tokens.idToken ?? null
+	}).catch((err) => {
+		console.error(`[auth] Zugang über ${providerId} nicht prüfbar:`, (err as Error)?.message);
+		return null;
+	});
+	return !!values && matchRoles(values, mappings).length > 0;
 }
 
 /** Rollen eines Kontos mit dem Anbieter abgleichen. Fehler nur protokollieren – die Anmeldung läuft weiter. */
