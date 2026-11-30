@@ -11,15 +11,16 @@
 	"totpInvalid": "Bestätigungscode (2FA) fehlt oder ist ungültig",
 	"mode": {
 		"title": "Wartungsarbeiten",
-		"manualText": "{system} ist wegen Wartungsarbeiten gerade nicht erreichbar. Bitte versuche es später erneut.",
-		"updateText": "{system} wird gerade aktualisiert und ist in wenigen Minuten wieder da.",
+		"manualText": "Wir arbeiten gerade am System und sind bald wieder für dich da. Deine Daten sind sicher.",
+		"updateText": "{system} wird gerade aktualisiert. Das dauert meist nur eine Minute – die Seite lädt sich danach von selbst neu.",
 		"staffLogin": "Anmeldung für berechtigte Konten",
-		"retry": "Erneut versuchen",
 		"loginBlocked": "Wartungsmodus: Anmelden ist gerade nur für berechtigte Konten möglich.",
 		"loginHint": "Wartungsmodus aktiv – Anmelden ist gerade nur für berechtigte Konten möglich.",
 		"api": "Wartungsmodus aktiv – bitte später erneut versuchen.",
 		"bannerManual": "Wartungsmodus ist an – andere Konten können sich nicht anmelden.",
 		"bannerUpdate": "Aktualisierung läuft – bis alle Module bereit sind, haben nur berechtigte Konten Zugriff.",
-		"bannerLink": "Einstellungen"
+		"bannerLink": "Einstellungen",
+		"updateTitle": "Gleich wieder da",
+		"staffQuestion": "Du gehörst zur Verwaltung?"
 	}
 }

@@ -11,15 +11,16 @@
 	"totpInvalid": "Confirmation code (2FA) is missing or invalid",
 	"mode": {
 		"title": "Maintenance",
-		"manualText": "{system} is currently unavailable due to maintenance. Please try again later.",
-		"updateText": "{system} is being updated and will be back in a few minutes.",
+		"manualText": "We are working on the system and will be back for you soon. Your data is safe.",
+		"updateText": "{system} is being updated. This usually takes just a minute – the page reloads by itself afterwards.",
 		"staffLogin": "Sign-in for authorised accounts",
-		"retry": "Try again",
 		"loginBlocked": "Maintenance mode: only authorised accounts can sign in right now.",
 		"loginHint": "Maintenance mode is on – only authorised accounts can sign in right now.",
 		"api": "Maintenance mode is on – please try again later.",
 		"bannerManual": "Maintenance mode is on – other accounts cannot sign in.",
 		"bannerUpdate": "Update in progress – until all modules are ready, only authorised accounts have access.",
-		"bannerLink": "Settings"
+		"bannerLink": "Settings",
+		"updateTitle": "Back in a moment",
+		"staffQuestion": "Part of the administration?"
 	}
 }
