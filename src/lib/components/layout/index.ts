@@ -50,6 +50,7 @@ export { default as PageTitle } from './PageTitle.svelte';
 export { default as Pagination } from './Pagination.svelte';
 export { default as PdfEmbed } from './PdfEmbed.svelte';
 export { default as PdfExportDialog } from './PdfExportDialog.svelte';
+export { default as ProviderIcon } from './ProviderIcon.svelte';
 export { documentTitle, navLabelFor } from './page-title';
 export { default as ScrollPills } from './ScrollPills.svelte';
 export { default as SearchInput } from './SearchInput.svelte';

@@ -284,5 +284,12 @@
 			"ihr": "ihr (informal, plural)",
 			"Sie": "Sie (formal)"
 		}
+	},
+	"core.auth.providers": {
+		"label": "Sign-in providers",
+		"description": "Configuration of external sign-in providers (without secrets)."
+	},
+	"core.auth.providerSecrets": {
+		"label": "Secrets of the sign-in providers"
 	}
 }

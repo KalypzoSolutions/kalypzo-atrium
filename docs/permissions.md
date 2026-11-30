@@ -28,6 +28,7 @@
 | `core.modules.install` | Module aus GitHub oder ZIP installieren und aktualisieren (**privilegiert**: nur Administrator*innen; Modulcode läuft mit vollen Rechten) |
 | `core.jobs.manage` | Hintergrundjobs ansehen und manuell auslösen (`GET /api/v1/jobs`, `POST /api/v1/jobs/:key/run`) |
 | `core.settings.view` | Systemeinstellungen ansehen |
+| `core.auth.manage` | Anmelde-Anbieter (Google, Microsoft, Discord, GitHub, GitLab, eigene OIDC) unter `/admin/settings/login` verwalten – **admin-gleich** |
 | `core.settings.manage` | Systemeinstellungen verwalten |
 | `core.api.view` | API-Keys ansehen |
 | `core.api.manage` | API-Keys verwalten |
@@ -122,6 +123,7 @@ Manche Rechte führen faktisch zur Übernahme des ganzen Systems und gelten desh
 | `core.system.backup` | Gesamt-Export aller Daten inkl. Zugangsdaten; Import einer (mit dem eigenen Passwort entschlüsselbaren, also veränderbaren) Sicherung |
 | `core.system.reset` | Löschen beliebiger Datenbereiche inkl. Konten und Rollen; Pflicht-Export enthält alle betroffenen Daten |
 | `core.privacy.export` | Liest sämtliche Daten einer Person aus allen Modulen, auch Gesundheitsdaten |
+| `core.auth.manage` | Ein eigener OIDC-Anbieter mit Verknüpfung per E-Mail erlaubt die Anmeldung in jedes Konto (auch Administrator*innen) |
 | `core.users.impersonate` | Handelt mit Rechten und Daten anderer Personen (inkl. Änderungen in ihrem Namen) |
 
 Regeln:

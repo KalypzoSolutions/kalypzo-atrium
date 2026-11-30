@@ -474,7 +474,14 @@
   begrenzt). Im Container geprüft: Seed + alle 5 Module aus atrium-basic-modules, Seiten, PDF und Vorschaubild.
   Offen: Schriften/Bibliotheken für Chromium gezielt statt `--with-deps` (~−100 MB, braucht PDF-Vergleich), PGlite-Vorlage für Tests.
 
+- **Anmeldung über externe Anbieter (2026-11-30, Branch `feat/social-login`)**: Google, Microsoft, Discord, GitHub, GitLab und beliebig viele
+  eigene OIDC-Anbieter, konfiguriert unter Einstellungen → Anmeldung (Recht `core.auth.manage`, privilegiert); Knöpfe auf der Login-Seite,
+  „Verbundene Konten“ im Profil. Details `architecture.md` → „Anmeldung über externe Anbieter“, `docs/security.md`. Offen: Apple; echte Anbieter
+  (Google/Microsoft …) nicht gegen echte Konten geprüft (nur Fake-IdP im Integrationstest und Weiterleitung zu GitHub im E2E).
+
 ## Entscheidungen des Nutzers (nicht ungefragt ändern)
+- Externe Anmeldung (2026-11-30): Konten legt weiter nur die Verwaltung an; Anbieter-Login verknüpft beim ersten Login per bestätigter E-Mail;
+  TOTP wird auch nach SSO abgefragt; beliebig viele eigene OIDC-Anbieter; Apple später.
 - Module ohne App-Neubau (2026-11-26): Module **im Server je Modul** kompilieren (nicht in der Modul-Repo-CI); nach Installation **kurzer Neustart
   ohne Build** (kein Hot-Swap); **zuerst** Sofort-Fix als eigener PR.
 - Werkzeuge (2026-11-26): Prettier **und** ESLint komplett durch Biome ersetzt (auch Svelte); was Biome nicht kann, übernehmen eigene Prüfer/Tests.

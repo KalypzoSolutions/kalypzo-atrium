@@ -18,6 +18,7 @@ const CORE_PERMISSION_KEYS = [
 	'core.jobs.manage',
 	'core.settings.view',
 	'core.settings.manage',
+	'core.auth.manage',
 	'core.api.view',
 	'core.api.manage',
 	'core.storage.read',
@@ -69,5 +70,7 @@ export const PRIVILEGED_PERMISSIONS: ReadonlySet<string> = new Set([
 	// Fremder Modulcode läuft mit vollen Rechten im Server (Kalypzo Atrium)
 	'core.modules.install',
 	// Handeln als andere Person (inkl. Änderungen in ihrem Namen)
-	'core.users.impersonate'
+	'core.users.impersonate',
+	// Eigener Anmelde-Anbieter + Verknüpfung per E-Mail = Anmeldung in fremde Konten möglich
+	'core.auth.manage'
 ]);

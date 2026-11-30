@@ -284,5 +284,12 @@
 			"ihr": "ihr",
 			"Sie": "Sie"
 		}
+	},
+	"core.auth.providers": {
+		"label": "Anmelde-Anbieter",
+		"description": "Konfiguration der externen Anmelde-Anbieter (ohne Secrets)."
+	},
+	"core.auth.providerSecrets": {
+		"label": "Secrets der Anmelde-Anbieter"
 	}
 }

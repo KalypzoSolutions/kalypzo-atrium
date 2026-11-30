@@ -21,6 +21,17 @@ export interface ProfileData {
 		userAgent: string | null;
 		createdAt: string | Date;
 	}[];
+	/** Konto hat ein Passwort (Anmeldung per E-Mail) */
+	hasPassword?: boolean;
+	/** Verbundene externe Anmelde-Anbieter */
+	linkedAccounts?: {
+		providerId: string;
+		name: string;
+		icon?: string;
+		createdAt: string | Date;
+	}[];
+	/** Aktive Anbieter, die sich verbinden lassen */
+	providers?: { id: string; name: string; icon: string }[];
 	apiKeys?: { id?: string; name: string; prefix: string; lastUsedAt: string | Date | null }[];
 	settings: {
 		theme: string;

@@ -48,7 +48,11 @@
 		"avatarRequired": "Please choose a picture.",
 		"avatarTooLarge": "The picture must not be larger than 2 MB",
 		"avatarSaveFailed": "The profile picture could not be saved.",
-		"avatarRemoveFailed": "The profile picture could not be removed."
+		"avatarRemoveFailed": "The profile picture could not be removed.",
+		"providerUnknown": "Unknown provider",
+		"providerLinkFailed": "Linking failed.",
+		"providerUnlinkFailed": "Unlinking failed.",
+		"providerLastLogin": "This is your only way to sign in. Set a password or link another provider first."
 	},
 	"success": {
 		"passwordChanged": "Your password has been changed.",
@@ -62,7 +66,8 @@
 		"nameSaved": "Your name has been saved.",
 		"emailChangeRequested": "We have sent a confirmation link to the new address. The address only changes after you click the link (valid for 1 hour).",
 		"avatarSaved": "Profile picture saved.",
-		"avatarRemoved": "Profile picture removed."
+		"avatarRemoved": "Profile picture removed.",
+		"providerUnlinked": "Account unlinked"
 	},
 	"account": {
 		"memberSince": "Member since",
@@ -137,7 +142,15 @@
 		"revokeAllConfirm": "End all",
 		"mustChangeTitle": "Please set a new password",
 		"mustChangeText": "Your password was set by an administrator. Set your own password now to continue.",
-		"impersonatingText": "While an administrator is acting as this person, password, 2FA and sessions are locked."
+		"impersonatingText": "While an administrator is acting as this person, password, 2FA and sessions are locked.",
+		"linkedAccounts": "Linked accounts",
+		"linkedAccountsDescription": "Also sign in with these providers.",
+		"noLinkedAccounts": "No account linked yet.",
+		"linkedSince": "Linked since {date}",
+		"linkWith": "Link {name}",
+		"unlink": "Unlink",
+		"unlinkTitle": "Unlink {name}?",
+		"unlinkDescription": "You will no longer be able to sign in with this provider."
 	},
 	"appearance": {
 		"light": "Light",

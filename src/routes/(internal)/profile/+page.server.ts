@@ -5,10 +5,12 @@ import { z } from 'zod';
 import { resolveTheme, THEME_PRESETS } from '$lib/appearance/presets';
 import { FAVORITES_MAX, THEMES_MAX, userThemeSchema } from '$lib/appearance/schema';
 import { t } from '$lib/i18n';
+import { logAudit } from '$lib/server/core/audit/service';
 import { getAuth } from '$lib/server/core/auth';
 import { clearMustChangePassword } from '$lib/server/core/auth/admin/password';
 import { type AuthLimitKind, limitAuthAction } from '$lib/server/core/auth/auth-limits';
 import { clientAddress, withClientIp } from '$lib/server/core/auth/client-ip';
+import { maskEmail } from '$lib/server/core/auth/mask-email';
 import {
 	AVATAR_MAX_BYTES,
 	removeOwnAvatar,
@@ -16,6 +18,7 @@ import {
 	setOwnAvatar,
 	updateOwnName
 } from '$lib/server/core/auth/profile';
+import { currentProviders } from '$lib/server/core/auth/providers';
 import { getDb, schema } from '$lib/server/core/database/client';
 import { isCoreError } from '$lib/server/core/errors';
 import { invalidateUserLocale, userLocale } from '$lib/server/core/i18n/locale';
@@ -51,43 +54,49 @@ function listOwnSessions(userId: string) {
 export const load: PageServerLoad = async ({ locals }) => {
 	const userId = locals.user!.id;
 	const canApiKeys = locals.ctx.permissions.has('core.api.manage');
-	const [sessions, prefs, nav, enabled, [dbUser], roles, apiKeys, locale] = await Promise.all([
-		listOwnSessions(userId),
-		loadUserPrefs(userId),
-		navigationFor(locals.ctx),
-		enabledModuleIds(),
-		getDb()
-			.select({
-				createdAt: schema.user.createdAt,
-				emailVerified: schema.user.emailVerified,
-				mustChangePassword: schema.user.mustChangePassword
-			})
-			.from(schema.user)
-			.where(eq(schema.user.id, userId)),
-		// Manuelle Rollen plus von Modulen verliehene (z. B. über Ämter)
-		roleIdsForUser(userId).then((ids) =>
-			ids.length
+	const [sessions, prefs, nav, enabled, [dbUser], roles, apiKeys, locale, accounts] =
+		await Promise.all([
+			listOwnSessions(userId),
+			loadUserPrefs(userId),
+			navigationFor(locals.ctx),
+			enabledModuleIds(),
+			getDb()
+				.select({
+					createdAt: schema.user.createdAt,
+					emailVerified: schema.user.emailVerified,
+					mustChangePassword: schema.user.mustChangePassword
+				})
+				.from(schema.user)
+				.where(eq(schema.user.id, userId)),
+			// Manuelle Rollen plus von Modulen verliehene (z. B. über Ämter)
+			roleIdsForUser(userId).then((ids) =>
+				ids.length
+					? getDb()
+							.select({ name: schema.role.name })
+							.from(schema.role)
+							.where(inArray(schema.role.id, ids))
+							.orderBy(schema.role.name)
+					: []
+			),
+			canApiKeys
 				? getDb()
-						.select({ name: schema.role.name })
-						.from(schema.role)
-						.where(inArray(schema.role.id, ids))
-						.orderBy(schema.role.name)
-				: []
-		),
-		canApiKeys
-			? getDb()
-					.select({
-						name: schema.apiKey.name,
-						prefix: schema.apiKey.prefix,
-						lastUsedAt: schema.apiKey.lastUsedAt
-					})
-					.from(schema.apiKey)
-					.where(and(eq(schema.apiKey.ownerId, userId), isNull(schema.apiKey.revokedAt)))
-					.orderBy(desc(schema.apiKey.createdAt))
-					.limit(3)
-			: Promise.resolve([]),
-		userLocale(userId)
-	]);
+						.select({
+							name: schema.apiKey.name,
+							prefix: schema.apiKey.prefix,
+							lastUsedAt: schema.apiKey.lastUsedAt
+						})
+						.from(schema.apiKey)
+						.where(and(eq(schema.apiKey.ownerId, userId), isNull(schema.apiKey.revokedAt)))
+						.orderBy(desc(schema.apiKey.createdAt))
+						.limit(3)
+				: Promise.resolve([]),
+			userLocale(userId),
+			getDb()
+				.select({ providerId: schema.account.providerId, createdAt: schema.account.createdAt })
+				.from(schema.account)
+				.where(eq(schema.account.userId, userId))
+		]);
+	const providers = currentProviders().buttons;
 	const startPage = resolveStartPage(
 		prefs.startPage,
 		nav.map((n) => n.path)
@@ -125,6 +134,17 @@ export const load: PageServerLoad = async ({ locals }) => {
 			createdAt: s.createdAt,
 			expiresAt: s.expiresAt
 		})),
+		/** Anmeldung über externe Anbieter: aktive Anbieter und verbundene Konten */
+		hasPassword: accounts.some((a) => a.providerId === 'credential'),
+		linkedAccounts: accounts
+			.filter((a) => a.providerId !== 'credential')
+			.map((a) => ({
+				providerId: a.providerId,
+				name: providers.find((p) => p.id === a.providerId)?.name ?? a.providerId,
+				icon: providers.find((p) => p.id === a.providerId)?.icon,
+				createdAt: a.createdAt
+			})),
+		providers,
 		/** Eigene, nicht widerrufene API-Keys (höchstens 3; leer ohne Recht `core.api.manage`) */
 		apiKeys,
 		/** Einstellungen (Alias `settings` für ältere Aufrufer) */
@@ -288,6 +308,71 @@ export const actions: Actions = {
 		}
 		await auth.api.revokeSession({ body: { token: target.token }, headers: request.headers });
 		return { section: 'sessions', success: t('profile.success.sessionRevoked') };
+	},
+
+	/** Externes Konto verbinden: Weiterleitung zum Anbieter macht der Browser (`ssoUrl`, CSP form-action) */
+	linkProvider: async ({ request, locals }) => {
+		const blocked = impersonationBlock(locals, 'accounts');
+		if (blocked) return blocked;
+		const provider = String((await request.formData()).get('provider') ?? '');
+		if (!currentProviders().buttons.some((b) => b.id === provider)) {
+			return fail(400, { section: 'accounts', error: t('profile.errors.providerUnknown') });
+		}
+		try {
+			const res = await getAuth().api.linkSocialAccount({
+				body: {
+					provider: provider as 'google',
+					callbackURL: '/profile?tab=security',
+					errorCallbackURL: '/profile?tab=security&linkError=1',
+					disableRedirect: true
+				},
+				headers: request.headers
+			});
+			return { section: 'accounts', ssoUrl: res.url };
+		} catch (e) {
+			return fail(400, {
+				section: 'accounts',
+				error: authErrorMessage(e, t('profile.errors.providerLinkFailed'))
+			});
+		}
+	},
+
+	unlinkProvider: async ({ request, locals }) => {
+		const blocked = impersonationBlock(locals, 'accounts');
+		if (blocked) return blocked;
+		const providerId = String((await request.formData()).get('providerId') ?? '');
+		const user = locals.user!;
+		const accounts = await getDb()
+			.select({ id: schema.account.id, providerId: schema.account.providerId })
+			.from(schema.account)
+			.where(eq(schema.account.userId, user.id));
+		const account = accounts.find((a) => a.providerId === providerId);
+		if (providerId === 'credential' || !account) {
+			return fail(400, { section: 'accounts', error: t('profile.errors.providerUnknown') });
+		}
+		// Ohne Passwort und ohne weiteren Anbieter wäre keine Anmeldung mehr möglich
+		if (accounts.length < 2) {
+			return fail(400, { section: 'accounts', error: t('profile.errors.providerLastLogin') });
+		}
+		try {
+			await getAuth().api.unlinkAccount({
+				body: { accountId: account.id },
+				headers: request.headers
+			});
+		} catch (e) {
+			return fail(400, {
+				section: 'accounts',
+				error: authErrorMessage(e, t('profile.errors.providerUnlinkFailed'))
+			});
+		}
+		await logAudit({
+			action: 'core.auth.provider_unlinked',
+			actor: { type: 'user', id: user.id, name: maskEmail(user.email) },
+			target: user.id,
+			ip: locals.ctx.ip,
+			metadata: { provider: providerId }
+		});
+		return { section: 'accounts', success: t('profile.success.providerUnlinked') };
 	},
 
 	revokeOtherSessions: async ({ request, locals }) => {

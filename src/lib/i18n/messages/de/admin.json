@@ -132,6 +132,11 @@
 			"label": "Datenauskunft",
 			"description": "Alle Daten einer Person exportieren (Auskunft und Datenübertragbarkeit, DSGVO).",
 			"keywords": "DSGVO, Auskunft, Datenschutz, Art. 15, Art. 20, Export, Betroffene"
+		},
+		"settings-login": {
+			"label": "Anmeldung",
+			"description": "Anmeldung über Google, Microsoft, Discord, GitHub, GitLab und eigene OIDC-Anbieter.",
+			"keywords": "SSO, OAuth, OIDC, OpenID, Google, Microsoft, Entra, Discord, GitHub, GitLab, Keycloak, Authentik, Single Sign-On, Login"
 		}
 	},
 	"moduleEntry": {

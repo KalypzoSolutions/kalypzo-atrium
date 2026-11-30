@@ -2,6 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { localized, t } from '$lib/i18n';
 import type { RequestContext } from '$lib/sdk/types';
 import { auditFromContext } from '../audit/service';
+import { reloadAuthProviders } from '../auth/providers';
 import { decryptSecret, encryptSecret, isEncrypted } from '../crypto';
 import { getDb, schema } from '../database/client';
 import { errors } from '../errors';
@@ -341,6 +342,8 @@ export async function setSettings(
 		if (ops.some((o) => o.key.startsWith('core.storage.'))) invalidateStorageConfigCache();
 		// SMTP-Einstellungen und gepoolter Transport ebenso (#24)
 		if (ops.some((o) => o.key.startsWith('core.smtp.'))) invalidateMailTransportCache();
+		// Anmelde-Anbieter: Better-Auth-Instanz mit neuer Konfiguration
+		if (ops.some((o) => o.key.startsWith('core.auth.'))) await reloadAuthProviders();
 		for (const op of ops) {
 			if (op.key === 'core.system.locale')
 				setSystemLocaleCache(op.kind === 'upsert' ? op.value : 'auto');

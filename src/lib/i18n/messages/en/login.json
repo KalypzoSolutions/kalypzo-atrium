@@ -24,7 +24,10 @@
 		"missingCredentials": "Please enter your email and password.",
 		"loginFailed": "Sign-in failed.",
 		"codeRequired": "Please enter the 6-digit code.",
-		"codeInvalid": "Invalid code."
+		"codeInvalid": "Invalid code.",
+		"providerNoAccount": "There is no account for this email address. Please contact your administrators.",
+		"providerNotLinked": "The provider did not verify the email address. Sign in with your password and link the account in your profile.",
+		"providerFailed": "Sign-in with the provider failed."
 	},
 	"qr": {
 		"alreadySignedIn": "Already signed in",
@@ -60,5 +63,7 @@
 		"approve": "Sign in",
 		"deny": "Decline",
 		"home": "Go to start page"
-	}
+	},
+	"continueWith": "Continue with {name}",
+	"continueToProvider": "Continue to the provider"
 }

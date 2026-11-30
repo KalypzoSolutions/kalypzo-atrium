@@ -132,6 +132,11 @@
 			"label": "Data access request",
 			"description": "Export all data about a person (access and data portability, GDPR).",
 			"keywords": "GDPR, access request, privacy, Art. 15, Art. 20, export, data subject"
+		},
+		"settings-login": {
+			"label": "Sign-in",
+			"description": "Sign-in with Google, Microsoft, Discord, GitHub, GitLab and custom OIDC providers.",
+			"keywords": "SSO, OAuth, OIDC, OpenID, Google, Microsoft, Entra, Discord, GitHub, GitLab, Keycloak, Authentik, single sign-on, login"
 		}
 	},
 	"moduleEntry": {

@@ -428,6 +428,16 @@ kompiliert und zur Laufzeit geladen; eingebaute Module (`ATRIUM_MODULES_DIR`, De
   `page.data.legal` nutzt). Verwaltung: `/admin/settings/design` (Dialog mit `FileField crop` quadratisch/transparent, Vorschau Favicon/iPhone/Android).
   Test `tests/integration/core-branding.test.ts`.
 
+## Anmeldung über externe Anbieter (2026-11-30)
+- `core/auth/provider-schema.ts` (rein: Schema, `planProviderSecrets`, `buildProviders`) + `providers.ts` (`readProviderSettings`,
+  `updateAuthProviders`, `reloadAuthProviders` mit Discovery-Prüfung 5 s, `currentProviders`, `providersVersion`). Einstellungen `core.auth.providers`
+  / `core.auth.providerSecrets` (Gruppe `auth`, `writePermission: 'core.auth.manage'`, privilegiert). `setSettings` mit `core.auth.*` → Neuladen;
+  `getAuth()` baut bei neuer `providersVersion` eine neue Better-Auth-Instanz. Feste Anbieter über `socialProviders`, eigene OIDC über `genericOAuth`
+  (ID `oidc-<id>`, Rückruf `/api/auth/callback/<id>`). After-Hook `/callback/:id` in `auth/index.ts`: Audit, 2FA-Schritt, Verknüpfungs-Audit.
+- UI: `/admin/settings/login` (Registry `settings.login`), Login-Knöpfe (`ProviderIcon`, Action `sso` → `ssoUrl`), Profil → Sicherheit „Verbundene Konten“
+  (Actions `linkProvider`/`unlinkProvider`). Apple fehlt noch (später: JWT-Client-Secret aus `.p8`, `form_post`-Rückruf → CSP/Origin prüfen).
+  Tests `tests/unit/auth-providers.test.ts`, `tests/integration/auth-providers.test.ts` (Fake-IdP mit signiertem ID-Token), E2E `admin-login-providers.spec.ts`.
+
 ## Anmeldung per QR-Code (2026-10-28, Core-Migration 0011)
 - `core/auth/qr-login.ts`: Tabelle `login_qr_request` (Token im QR und Browser-Geheimnis nur als SHA-256, Status pending|approved|denied|consumed,
   `scanned_at`). `createQrLogin` (30/10 min je IP, TTL 120 s, räumt Altes auf) → `inspectQrLogin` (Handy, markiert gescannt) → `decideQrLogin`

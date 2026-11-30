@@ -4,6 +4,7 @@ import { t } from '$lib/i18n';
 import { getAuth } from '$lib/server/core/auth';
 import { limitAuthAction } from '$lib/server/core/auth/auth-limits';
 import { clientAddress, withClientIp } from '$lib/server/core/auth/client-ip';
+import { currentProviders } from '$lib/server/core/auth/providers';
 import { getSettings } from '$lib/server/core/settings/service';
 import type { Actions, PageServerLoad } from './$types';
 import { authErrorMessage, safeRedirect } from './auth-error';
@@ -15,6 +16,14 @@ function target(url: URL): string {
 	return r ? safeRedirect(r) : '/';
 }
 
+/** Fehlercodes von Better Auth nach dem Rückruf eines Anbieters (`/login?error=…`) → Meldung */
+function providerError(code: string | null): string | null {
+	if (!code) return null;
+	if (code === 'signup_disabled') return t('login.errors.providerNoAccount');
+	if (code === 'account_not_linked') return t('login.errors.providerNotLinked');
+	return t('login.errors.providerFailed');
+}
+
 export const load: PageServerLoad = async ({ locals, url }) => {
 	if (locals.user) throw redirect(303, target(url));
 	// Rechtliche Links für die Fußzeile (Issue #28)
@@ -22,6 +31,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 	return {
 		redirectTo: safeRedirect(url.searchParams.get('redirectTo')),
+		providers: currentProviders().buttons,
+		// Nach dem Anbieter-Login mit aktiver 2FA (Hook in `core/auth`): Code-Schritt
+		twoFactor: url.searchParams.get('twoFactor') === '1',
+		providerError: providerError(url.searchParams.get('error')),
 		legal: {
 			privacyUrl: text(legal['core.legal.privacyUrl']),
 			imprintUrl: text(legal['core.legal.imprintUrl'])
@@ -70,6 +83,38 @@ export const actions: Actions = {
 			return fail(400, { error: authErrorMessage(e, t('login.errors.loginFailed')), email });
 		}
 		throw redirect(303, target(url));
+	},
+
+	/**
+	 * Anmeldung über einen externen Anbieter starten. Die Weiterleitung zum Anbieter macht der Browser selbst
+	 * (`ssoUrl`), weil die CSP `form-action 'self'` eine Weiterleitung nach einem Formular-POST sperrt.
+	 */
+	sso: async (event) => {
+		const { request, url } = event;
+		const provider = String((await request.formData()).get('provider') ?? '');
+		if (!currentProviders().buttons.some((b) => b.id === provider)) {
+			return fail(400, { error: t('login.errors.providerFailed') });
+		}
+		const ip = clientAddress(event);
+		if (!limitAuthAction('signIn', { ip }).allowed) {
+			return fail(429, { error: t('login.errors.tooMany') });
+		}
+		try {
+			const res = await getAuth().api.signInSocial({
+				body: {
+					// Eigene OIDC-Anbieter sind zur Laufzeit registriert (Typ kennt nur die festen)
+					provider: provider as 'google',
+					callbackURL: target(url),
+					errorCallbackURL: '/login',
+					disableRedirect: true
+				},
+				headers: withClientIp(request.headers, ip)
+			});
+			if (!res?.url) return fail(502, { error: t('login.errors.providerFailed') });
+			return { ssoUrl: res.url };
+		} catch (e) {
+			return fail(400, { error: authErrorMessage(e, t('login.errors.providerFailed')) });
+		}
 	},
 
 	verify: async (event) => {
