@@ -32,6 +32,7 @@ import {
 } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { svelte, vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+import semver from 'semver';
 import { build } from 'vite';
 import {
 	allowedLibFiles,
@@ -327,6 +328,85 @@ export function installedPackageNames(nodeModules) {
 }
 
 /**
+ * Alle Pakete eines `node_modules`-Baums inkl. verschachtelter Kopien (`a/node_modules/b`): je Paket Name, Version
+ * und die Versionsbereiche, die es selbst verlangt (`dependencies`, `peerDependencies`, `optionalDependencies`).
+ * @param {string} nodeModules
+ * @param {{ dir: string, name: string, version: string, wants: Record<string, string> }[]} [out]
+ */
+function packageTree(nodeModules, out = []) {
+	for (const name of installedPackageNames(nodeModules)) {
+		const dir = join(nodeModules, name);
+		let pkg;
+		try {
+			pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+		} catch {
+			continue; // kein Paketordner (z. B. leerer Scope oder `.bin`-Rest)
+		}
+		out.push({
+			dir,
+			name,
+			version: String(pkg.version ?? ''),
+			wants: {
+				...(pkg.optionalDependencies ?? {}),
+				...(pkg.peerDependencies ?? {}),
+				...(pkg.dependencies ?? {})
+			}
+		});
+		const nested = join(dir, 'node_modules');
+		if (existsSync(nested)) packageTree(nested, out);
+	}
+	return out;
+}
+
+/**
+ * Welche für das Modul installierten Pakete sich im ganzen Bundle auf **eine** Kopie zwingen lassen (`resolve.dedupe`).
+ * Ein Paket fällt heraus, wenn irgendein Paket im Modul- oder Core-Baum einen Bereich verlangt, den die obere Kopie
+ * des Moduls nicht erfüllt – sonst lenkt `dedupe` dessen Importe auf die falsche Version. Beispiel `messages`:
+ * oben `entities@4.5.0` (für `mailparser`), `htmlparser2` braucht `entities@^7` (eigene, verschachtelte Kopie) →
+ * mit `dedupe` scheiterte `entities/decode`.
+ * @param {string} moduleNodeModules `…/modules/node_modules` des Arbeitsordners
+ * @param {string} coreNodeModules `node_modules` des Core
+ * @param {Set<string>} [exclude] nie deduplizieren (geteilte Pakete der Host-ABI)
+ * @returns {{ dedupe: string[], skipped: { name: string, version: string, conflicts: string[] }[] }}
+ */
+export function dedupablePackages(moduleNodeModules, coreNodeModules, exclude = new Set()) {
+	const top = new Map();
+	for (const name of installedPackageNames(moduleNodeModules)) {
+		if (exclude.has(name)) continue;
+		try {
+			const pkg = JSON.parse(readFileSync(join(moduleNodeModules, name, 'package.json'), 'utf8'));
+			top.set(name, String(pkg.version ?? ''));
+		} catch {
+			// kein Paketordner
+		}
+	}
+	const all = [
+		...packageTree(moduleNodeModules),
+		...(existsSync(coreNodeModules) ? packageTree(coreNodeModules) : [])
+	];
+	/** @type {Map<string, string[]>} */
+	const conflicts = new Map();
+	for (const p of all) {
+		for (const [dep, range] of Object.entries(p.wants)) {
+			const version = top.get(dep);
+			if (version === undefined || !semver.validRange(range) || !semver.valid(version)) continue;
+			if (semver.satisfies(version, range, { includePrerelease: true })) continue;
+			const list = conflicts.get(dep) ?? [];
+			list.push(`${p.name}@${p.version} → ${range}`);
+			conflicts.set(dep, list);
+		}
+	}
+	const dedupe = [];
+	const skipped = [];
+	for (const [name, version] of top) {
+		const c = conflicts.get(name);
+		if (c) skipped.push({ name, version, conflicts: c });
+		else dedupe.push(name);
+	}
+	return { dedupe: dedupe.sort(), skipped };
+}
+
+/**
  * Gemeinsame Vite-Konfiguration einer Seite. `dedupe`: Pakete, die für das Modul installiert wurden – sie gelten im
  * ganzen Bundle, auch für Importe aus Core-Paketen heraus. Sonst bündelt z. B. `notes` zwei ProseMirror-Kopien
  * (`@tiptap/pm` als Peer der eigenen tiptap-Erweiterungen + die des Core über `@tiptap/starter-kit`) und der Editor
@@ -466,10 +546,16 @@ export async function compileModule(opts) {
 				p.startsWith('@') ? p.split('/').slice(0, 2).join('/') : p.split('/')[0]
 			)
 		);
-		const dedupe = installedPackageNames(join(workModules, 'node_modules')).filter(
-			(n) => !hostRoots.has(n)
+		const { dedupe, skipped } = dedupablePackages(
+			join(workModules, 'node_modules'),
+			join(CORE_ROOT, 'node_modules'),
+			hostRoots
 		);
 		if (dedupe.length) log(`Eine Kopie je Paket: ${dedupe.length} Pakete aus dem Modul`);
+		if (skipped.length)
+			log(
+				`Mehrere Versionen nötig, nicht vereinheitlicht: ${skipped.map((s) => `${s.name}@${s.version}`).join(', ')}`
+			);
 
 		const hasUi = existsSync(join(workModule, 'ui.ts'));
 		const cacheDir = join(work, '.vite');
