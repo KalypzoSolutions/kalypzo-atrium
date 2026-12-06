@@ -1,36 +1,31 @@
 <script lang="ts">
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import KeyRound from '@lucide/svelte/icons/key-round';
 	import Lock from '@lucide/svelte/icons/lock';
 	import LockOpen from '@lucide/svelte/icons/lock-open';
+	import Minus from '@lucide/svelte/icons/minus';
 	import Play from '@lucide/svelte/icons/play';
 	import Plus from '@lucide/svelte/icons/plus';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+	import Search from '@lucide/svelte/icons/search';
 	import Table2 from '@lucide/svelte/icons/table-2';
-	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import { tick } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { deserialize } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
-	import {
-		ConfirmDialog,
-		DataTable,
-		FormField,
-		PageHeader,
-		Pagination,
-		SearchInput
-	} from '$lib/components/layout';
-	import { Alert, AlertDescription } from '$lib/components/ui/alert';
-	import { Badge } from '$lib/components/ui/badge';
+	import { ConfirmDialog, FormField, PageHeader } from '$lib/components/layout';
 	import { Button } from '$lib/components/ui/button';
-	import * as Card from '$lib/components/ui/card';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { Switch } from '$lib/components/ui/switch';
-	import * as Table from '$lib/components/ui/table';
-	import * as Tabs from '$lib/components/ui/tabs';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import { t } from '$lib/i18n';
+	import { formatNumber } from '$lib/i18n/intl';
 	import AccountFields from '../backup/AccountFields.svelte';
 	import type { PageData } from './$types';
 
@@ -38,6 +33,7 @@
 
 	// SQL ist keine Übersetzung
 	const SQL_EXAMPLE = 'SELECT * FROM public.user LIMIT 10';
+	const NULL_TEXT = '<null>';
 
 	type Outcome =
 		| { ok: true; data: Record<string, unknown> }
@@ -113,70 +109,163 @@
 		return [...m];
 	});
 
-	// --- Daten ------------------------------------------------------------
-	const editable = $derived(unlocked && !!data.data && !data.data.readOnly);
+	let view = $state<'data' | 'structure' | 'sql'>('data');
 
-	function sortHref(col: string) {
+	// --- Daten ------------------------------------------------------------
+	const d = $derived(data.data);
+	const editable = $derived(unlocked && !!d && !d.readOnly);
+	const firstRow = $derived(d ? (d.page - 1) * d.size : 0);
+	const lastPage = $derived(d ? Math.max(1, Math.ceil(d.total / d.size)) : 1);
+
+	function hrefWith(params: Record<string, string | null>) {
 		const url = new URL(page.url);
-		const desc = data.sort === col && data.dir === 'asc';
-		url.searchParams.set('sort', col);
-		url.searchParams.set('dir', desc ? 'desc' : 'asc');
-		url.searchParams.delete('page');
+		for (const [k, v] of Object.entries(params)) {
+			if (v === null) url.searchParams.delete(k);
+			else url.searchParams.set(k, v);
+		}
 		return `${url.pathname}${url.search}`;
+	}
+
+	const sortHref = (col: string) =>
+		hrefWith({
+			sort: col,
+			dir: data.sort === col && data.dir === 'asc' ? 'desc' : 'asc',
+			page: null
+		});
+
+	// svelte-ignore state_referenced_locally
+	let rowFilter = $state(data.q);
+	function applyFilter(e: SubmitEvent) {
+		e.preventDefault();
+		goto(hrefWith({ q: rowFilter.trim() || null, page: null }), { keepFocus: true });
 	}
 
 	function pkOf(row: (string | null)[]) {
 		const pk: Record<string, string> = {};
-		data.data?.columns.forEach((c, i) => {
+		d?.columns.forEach((c, i) => {
 			if (c.primaryKey) pk[c.name] = row[i] ?? '';
 		});
 		return JSON.stringify(pk);
 	}
 
-	const target = $derived({ schema: data.data?.schema ?? '', table: data.data?.table ?? '' });
+	const target = $derived({ schema: d?.schema ?? '', table: d?.table ?? '' });
 
-	let editing = $state<{ row: number; col: number; value: string } | null>(null);
+	// Auswahl und Bearbeiten im Raster (wie DataGrip: Klick wählt, Doppelklick/Enter/F2 bearbeitet)
+	let sel = $state<{ row: number; col: number } | null>(null);
+	let editing = $state<{ row: number; col: number; value: string; original: string } | null>(null);
+	let grid = $state<HTMLElement>();
 
-	function startEdit(row: number, col: number) {
-		const c = data.data?.columns[col];
-		if (!editable || !c || c.sensitive) return;
-		editing = { row, col, value: data.data?.rows[row]?.[col] ?? '' };
+	$effect(() => {
+		// Neue Tabelle → Auswahl zurücksetzen
+		void selectedKey;
+		sel = null;
+		editing = null;
+	});
+
+	const selColumn = $derived(sel && d ? d.columns[sel.col] : undefined);
+	const selValue = $derived(sel && d ? (d.rows[sel.row]?.[sel.col] ?? null) : null);
+	const canEdit = (col: number) => editable && !!d && !d.columns[col]?.sensitive;
+
+	function select(row: number, col: number) {
+		if (!d) return;
+		sel = {
+			row: Math.min(Math.max(0, row), d.rows.length - 1),
+			col: Math.min(Math.max(0, col), d.columns.length - 1)
+		};
+		void tick().then(() =>
+			grid
+				?.querySelector(`[data-cell="${sel?.row}:${sel?.col}"]`)
+				?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+		);
 	}
 
-	async function saveEdit(value: string | null) {
-		if (!editing || !data.data) return;
-		const { row, col } = editing;
+	function startEdit(row: number, col: number) {
+		if (!canEdit(col) || !d) return;
+		const v = d.rows[row]?.[col] ?? '';
+		sel = { row, col };
+		editing = { row, col, value: v, original: v };
+	}
+
+	async function saveCell(row: number, col: number, value: string | null) {
+		if (!d) return;
 		const r = await call('update', {
 			...target,
-			pk: pkOf(data.data.rows[row] ?? []),
-			column: data.data.columns[col]?.name ?? '',
+			pk: pkOf(d.rows[row] ?? []),
+			column: d.columns[col]?.name ?? '',
 			value: JSON.stringify(value)
 		});
 		if (!r.ok) {
 			toast.error(r.message);
-			return;
+			return false;
 		}
-		editing = null;
 		await invalidateAll();
+		return true;
+	}
+
+	async function commitEdit() {
+		const e = editing;
+		if (!e) return;
+		editing = null;
+		grid?.focus();
+		if (e.value !== e.original) await saveCell(e.row, e.col, e.value);
+	}
+
+	async function setNull() {
+		if (!sel || !selColumn?.nullable || !canEdit(sel.col)) return;
+		await saveCell(sel.row, sel.col, null);
+	}
+
+	function gridKey(e: KeyboardEvent) {
+		// Tasten aus dem Eingabefeld (Enter beim Speichern) nicht erneut auswerten
+		if (e.target !== grid || editing || !d || d.rows.length === 0) return;
+		const s = sel ?? { row: 0, col: 0 };
+		const moves: Record<string, [number, number]> = {
+			ArrowUp: [-1, 0],
+			ArrowDown: [1, 0],
+			ArrowLeft: [0, -1],
+			ArrowRight: [0, 1],
+			Tab: [0, e.shiftKey ? -1 : 1]
+		};
+		const m = moves[e.key];
+		if (m) {
+			e.preventDefault();
+			select(s.row + m[0], s.col + m[1]);
+		} else if ((e.key === 'Enter' || e.key === 'F2') && sel) {
+			e.preventDefault();
+			startEdit(sel.row, sel.col);
+		}
 	}
 
 	function editKey(e: KeyboardEvent) {
 		if (e.key === 'Enter') {
 			e.preventDefault();
-			void saveEdit(editing?.value ?? '');
-		} else if (e.key === 'Escape') editing = null;
+			void commitEdit();
+		} else if (e.key === 'Escape') {
+			e.preventDefault();
+			editing = null;
+			grid?.focus();
+		} else if (e.key === 'Tab') {
+			e.preventDefault();
+			const next = editing ? { row: editing.row, col: editing.col + (e.shiftKey ? -1 : 1) } : null;
+			void commitEdit().then(() => next && select(next.row, next.col));
+		}
 	}
 
-	let deleteRowIndex = $state<number | null>(null);
+	const focusInput = (node: HTMLInputElement) => {
+		node.focus();
+		node.select();
+	};
+
 	let deleteOpen = $state(false);
 	async function confirmDelete() {
-		if (deleteRowIndex === null || !data.data) return;
-		const r = await call('delete', { ...target, pk: pkOf(data.data.rows[deleteRowIndex] ?? []) });
+		if (!sel || !d) return;
+		const r = await call('delete', { ...target, pk: pkOf(d.rows[sel.row] ?? []) });
 		if (!r.ok) {
 			toast.error(r.message);
 			return;
 		}
 		toast.success(t('admin-database.deleted'));
+		sel = null;
 		await invalidateAll();
 	}
 
@@ -234,127 +323,316 @@
 			void runSql();
 		}
 	}
+
+	// Gemeinsame Klassen des Rasters
+	const th =
+		'sticky top-0 z-10 border-r border-b border-border bg-muted px-2 py-1 text-left font-medium whitespace-nowrap';
+	const td = 'border-r border-b border-border px-2 py-0.5 whitespace-nowrap';
+	const rowNum =
+		'sticky left-0 z-[5] w-10 border-r border-b border-border bg-muted px-2 py-0.5 text-right text-muted-foreground tabular-nums select-none';
+	const tool = 'h-7 rounded-sm';
 </script>
 
-{#snippet cell(v: string | null)}
+{#snippet value(v: string | null)}
 	{#if v === null}
-		<span class="text-muted-foreground italic">NULL</span>
+		<span class="text-muted-foreground italic">{NULL_TEXT}</span>
 	{:else}
-		<span class="block max-w-xs truncate" title={v}>{v}</span>
+		<span class="block max-w-[28rem] truncate">{v}</span>
 	{/if}
 {/snippet}
 
-<PageHeader title={t('admin-database.title')} description={t('admin-database.description')}>
-	{#snippet actions()}
-		{#if unlocked}
-			<Badge variant="outline" class="gap-1 font-mono">
-				<LockOpen class="size-3.5" />
-				{remainingText}
-			</Badge>
-			<Button variant="outline" size="sm" onclick={lock}>
-				<Lock />
-				{t('admin-database.lock')}
-			</Button>
-		{:else}
-			<Button size="sm" onclick={() => (unlockOpen = true)}>
-				<LockOpen />
-				{t('admin-database.unlock')}
-			</Button>
-		{/if}
-	{/snippet}
-</PageHeader>
+{#snippet plainGrid(columns: string[], rows: (string | null)[][], label: string)}
+	<table class="border-separate border-spacing-0 font-mono text-xs" aria-label={label}>
+		<thead>
+			<tr>
+				<th class="{rowNum} top-0 z-20"></th>
+				{#each columns as c, i (i)}
+					<th class={th}>{c}</th>
+				{/each}
+			</tr>
+		</thead>
+		<tbody>
+			{#each rows as row, ri (ri)}
+				<tr class="hover:bg-muted/40">
+					<td class={rowNum}>{ri + 1}</td>
+					{#each row as v, ci (ci)}
+						<td class={td} title={v ?? undefined}>{@render value(v)}</td>
+					{/each}
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+{/snippet}
 
-<Alert variant="warning" class="mb-4">
-	<AlertDescription>{t('admin-database.warning')}</AlertDescription>
-</Alert>
+<PageHeader title={t('admin-database.title')} description={t('admin-database.description')} />
 
-<div class="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
-	<Card.Root class="h-fit lg:sticky lg:top-4">
-		<Card.Content class="space-y-3 p-3">
+<p class="mb-3 text-xs text-warning">{t('admin-database.warning')}</p>
+
+<div
+	class="flex h-[calc(100dvh-14rem)] min-h-[28rem] flex-col overflow-hidden rounded-sm border border-border bg-card lg:flex-row"
+>
+	<!-- Tabellen -->
+	<aside
+		class="flex max-h-48 shrink-0 flex-col border-b border-border lg:max-h-none lg:w-60 lg:border-r lg:border-b-0"
+	>
+		<div class="border-b border-border p-1.5">
 			<Input
 				bind:value={tableFilter}
+				class="h-7 rounded-sm text-xs"
 				placeholder={t('admin-database.filterTables')}
 				aria-label={t('admin-database.filterTables')}
 			/>
-			<nav aria-label={t('admin-database.tables')} class="max-h-[70dvh] space-y-3 overflow-y-auto">
-				{#each grouped as [schemaName, tables] (schemaName)}
-					<div>
-						<div class="px-2 pb-1 text-xs font-medium text-muted-foreground">{schemaName}</div>
-						<ul>
-							{#each tables as x (x.table)}
-								{@const key = `${x.schema}.${x.table}`}
-								<li>
-									<a
-										href="?t={key}"
-										class="flex items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:font-medium"
-										aria-current={key === selectedKey ? 'page' : undefined}
-									>
-										<Table2 class="size-3.5 shrink-0 text-muted-foreground" />
-										<span class="truncate">{x.table}</span>
-										{#if x.readOnly}
-											<Lock
-												class="ml-auto size-3 shrink-0 text-muted-foreground"
-												aria-label={t('admin-database.readOnly')}
-											/>
-										{/if}
-									</a>
-								</li>
-							{/each}
-						</ul>
-					</div>
+		</div>
+		<nav aria-label={t('admin-database.tables')} class="flex-1 overflow-y-auto py-1 text-xs">
+			{#each grouped as [schemaName, tables] (schemaName)}
+				<div class="px-2 pt-1.5 pb-0.5 font-medium text-muted-foreground">{schemaName}</div>
+				<ul>
+					{#each tables as x (x.table)}
+						{@const key = `${x.schema}.${x.table}`}
+						<li>
+							<a
+								href="?t={key}"
+								class="flex items-center gap-1.5 py-0.5 pr-2 pl-4 hover:bg-muted aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+								aria-current={key === selectedKey ? 'page' : undefined}
+							>
+								<Table2 class="size-3.5 shrink-0 opacity-70" />
+								<span class="truncate">{x.table}</span>
+								{#if x.readOnly}
+									<Lock
+										class="ml-auto size-3 shrink-0 opacity-60"
+										aria-label={t('admin-database.readOnly')}
+									/>
+								{/if}
+							</a>
+						</li>
+					{/each}
+				</ul>
+			{/each}
+		</nav>
+	</aside>
+
+	<section class="flex min-h-0 min-w-0 flex-1 flex-col">
+		<!-- Werkzeugleiste -->
+		<div class="flex flex-wrap items-center gap-1 border-b border-border bg-muted/40 px-1.5 py-1">
+			<div role="tablist" class="flex items-center" aria-label={t('admin-database.views')}>
+				{#each [
+					['data', t('admin-database.tabData')],
+					['structure', t('admin-database.tabStructure')],
+					['sql', t('admin-database.tabSql')]
+				] as [id, label] (id)}
+					<button
+						type="button"
+						role="tab"
+						aria-selected={view === id}
+						class="h-7 rounded-sm px-2.5 text-xs hover:bg-muted aria-selected:bg-background aria-selected:font-medium aria-selected:shadow-xs"
+						onclick={() => (view = id as typeof view)}
+						>{label}</button
+					>
 				{/each}
-			</nav>
-		</Card.Content>
-	</Card.Root>
+			</div>
+			<span class="mx-1 h-5 w-px bg-border"></span>
 
-	<Tabs.Root value="data" class="min-w-0">
-		<Tabs.List variant="line">
-			<Tabs.Trigger value="data">{t('admin-database.tabData')}</Tabs.Trigger>
-			<Tabs.Trigger value="structure">{t('admin-database.tabStructure')}</Tabs.Trigger>
-			<Tabs.Trigger value="sql">{t('admin-database.tabSql')}</Tabs.Trigger>
-		</Tabs.List>
-
-		<Tabs.Content value="data" class="pt-2">
-			{#if !data.data}
-				<p class="py-8 text-center text-sm text-muted-foreground">
-					{t('admin-database.chooseTable')}
-				</p>
-			{:else}
-				{@const d = data.data}
-				<DataTable
-					caption={selectedKey}
-					title={selectedKey}
-					description={d.readOnly
-						? t('admin-database.readOnlyHint')
-						: editable
-							? t('admin-database.editHint')
-							: t('admin-database.lockedHint')}
-					empty={d.rows.length === 0}
-					emptyTitle={t('admin-database.noRows')}
+			{#if view === 'data' && d}
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					class={tool}
+					aria-label={t('admin-database.refresh')}
+					title={t('admin-database.refresh')}
+					onclick={() => invalidateAll()}
 				>
-					{#snippet toolbar()}
-						<div class="flex flex-wrap items-center gap-2">
-							<div class="min-w-48 flex-1">
-								<SearchInput
-									param="q"
-									resetParams={['page']}
-									label={t('admin-database.filterRows')}
-									placeholder={t('admin-database.filterRows')}
-								/>
-							</div>
-							{#if editable}
-								<Button size="sm" onclick={() => (insertOpen = true)}>
-									<Plus />
-									{t('admin-database.addRow')}
-								</Button>
-							{/if}
-						</div>
-					{/snippet}
-					{#snippet head()}
-						<Table.Row>
+					<RefreshCw />
+				</Button>
+				{#if editable}
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						class={tool}
+						aria-label={t('admin-database.addRow')}
+						title={t('admin-database.addRow')}
+						onclick={() => (insertOpen = true)}
+					>
+						<Plus />
+					</Button>
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						class={tool}
+						aria-label={t('admin-database.deleteRow')}
+						title={t('admin-database.deleteRow')}
+						disabled={!sel}
+						onclick={() => (deleteOpen = true)}
+					>
+						<Minus />
+					</Button>
+					<Button
+						variant="ghost"
+						size="sm"
+						class="{tool} font-mono text-xs"
+						disabled={!sel || !selColumn?.nullable || !canEdit(sel.col)}
+						onclick={setNull}
+					>
+						{t('admin-database.setNull')}
+					</Button>
+				{/if}
+				<form class="relative ml-1 min-w-40 flex-1 sm:max-w-72" onsubmit={applyFilter}>
+					<Search
+						class="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground"
+					/>
+					<Input
+						bind:value={rowFilter}
+						class="h-7 rounded-sm pl-7 font-mono text-xs"
+						placeholder={t('admin-database.filterRows')}
+						aria-label={t('admin-database.filterRows')}
+					/>
+				</form>
+				<div class="ml-auto flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+					<span>
+						{t('admin-database.range', {
+							from: formatNumber(d.total ? firstRow + 1 : 0),
+							to: formatNumber(firstRow + d.rows.length),
+							total: formatNumber(d.total)
+						})}
+					</span>
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						class={tool}
+						aria-label={t('admin-database.prev')}
+						disabled={d.page <= 1}
+						href={d.page > 1 ? hrefWith({ page: String(d.page - 1) }) : undefined}
+					>
+						<ChevronLeft />
+					</Button>
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						class={tool}
+						aria-label={t('admin-database.next')}
+						disabled={d.page >= lastPage}
+						href={d.page < lastPage ? hrefWith({ page: String(d.page + 1) }) : undefined}
+					>
+						<ChevronRight />
+					</Button>
+				</div>
+			{:else if view === 'sql'}
+				<Button size="sm" class={tool} onclick={runSql} disabled={busy || !sqlText.trim()}>
+					<Play />
+					{t('admin-database.run')}
+				</Button>
+				<div class="ml-2 flex items-center gap-2">
+					<Switch id="db-writable" bind:checked={writable} disabled={!unlocked} />
+					<Label for="db-writable" class="text-xs">{t('admin-database.writable')}</Label>
+				</div>
+			{/if}
+
+			<div class="flex items-center gap-1 {view === 'data' && d ? '' : 'ml-auto'}">
+				{#if unlocked}
+					<span class="inline-flex items-center gap-1 px-1 font-mono text-xs text-success">
+						<LockOpen class="size-3.5" />
+						{remainingText}
+					</span>
+					<Button variant="ghost" size="sm" class="{tool} text-xs" onclick={lock}>
+						<Lock />
+						{t('admin-database.lock')}
+					</Button>
+				{:else}
+					<Button size="sm" class="{tool} text-xs" onclick={() => (unlockOpen = true)}>
+						<LockOpen />
+						{t('admin-database.unlock')}
+					</Button>
+				{/if}
+			</div>
+		</div>
+
+		<!-- Inhalt -->
+		{#if view === 'sql'}
+			<div class="flex min-h-0 flex-1 flex-col">
+				<Textarea
+					bind:value={sqlText}
+					onkeydown={sqlKey}
+					rows={6}
+					spellcheck={false}
+					class="min-h-32 resize-y rounded-none border-0 border-b border-border font-mono text-sm shadow-none focus-visible:ring-0"
+					placeholder={SQL_EXAMPLE}
+					aria-label={t('admin-database.sqlLabel')}
+				/>
+				{#if sqlError}
+					<pre
+						class="border-b border-border bg-destructive-muted px-3 py-2 font-mono text-xs whitespace-pre-wrap text-destructive"
+						role="alert"
+					>{sqlError}</pre>
+				{/if}
+				<div class="min-h-0 flex-1 overflow-auto">
+					{#if sqlResult?.columns.length}
+						{@render plainGrid(sqlResult.columns, sqlResult.rows, t('admin-database.result'))}
+					{/if}
+				</div>
+				<div
+					class="flex h-7 shrink-0 items-center gap-3 border-t border-border bg-muted/40 px-2 text-xs text-muted-foreground"
+				>
+					{#if sqlResult}
+						<span>{t('admin-database.rowCount', { count: sqlResult.rowCount })}</span>
+						{#if sqlResult.truncated}
+							<span>{t('admin-database.truncated')}</span>
+						{/if}
+					{:else}
+						<span>{t('admin-database.sqlHint')}</span>
+					{/if}
+				</div>
+			</div>
+		{:else if !d}
+			<p class="m-auto p-8 text-sm text-muted-foreground">{t('admin-database.chooseTable')}</p>
+		{:else if view === 'structure'}
+			<div class="min-h-0 flex-1 overflow-auto">
+				{@render plainGrid(
+					[
+						t('admin-database.column'),
+						t('admin-database.type'),
+						t('admin-database.nullable'),
+						t('admin-database.primaryKey'),
+						t('admin-database.reference')
+					],
+					d.columns.map((c) => {
+						const fk = d.foreignKeys.find((f) => f.columns.includes(c.name));
+						return [
+							c.name,
+							c.type,
+							c.nullable ? t('admin-database.yes') : t('admin-database.no'),
+							c.primaryKey ? t('admin-database.yes') : '',
+							fk ? `${fk.refSchema}.${fk.refTable}(${fk.refColumns.join(', ')})` : ''
+						];
+					}),
+					t('admin-database.columns')
+				)}
+			</div>
+		{:else}
+			<div
+				bind:this={grid}
+				class="min-h-0 flex-1 overflow-auto outline-none"
+				role="grid"
+				tabindex="0"
+				aria-label={selectedKey}
+				aria-readonly={!editable}
+				onkeydown={gridKey}
+			>
+				<table class="border-separate border-spacing-0 font-mono text-xs">
+					<thead>
+						<tr>
+							<th class="{rowNum} top-0 z-20"></th>
 							{#each d.columns as c (c.name)}
-								<Table.Head class="whitespace-nowrap">
+								<th
+									class={th}
+									aria-sort={data.sort === c.name
+										? data.dir === 'desc'
+											? 'descending'
+											: 'ascending'
+										: undefined}
+								>
 									<a href={sortHref(c.name)} class="inline-flex items-center gap-1 hover:underline">
+										{#if c.primaryKey}
+											<KeyRound class="size-3 text-warning" aria-label="PK" />
+										{/if}
 										{c.name}
 										{#if data.sort === c.name}
 											{#if data.dir === 'desc'}
@@ -364,172 +642,77 @@
 											{/if}
 										{/if}
 									</a>
-									<span class="block text-xs font-normal text-muted-foreground">
-										{c.type}{c.primaryKey ? ' · PK' : ''}
-									</span>
-								</Table.Head>
+									<span class="ml-1 font-normal text-muted-foreground">{c.type}</span>
+								</th>
 							{/each}
-							{#if editable}
-								<Table.Head><span class="sr-only">{t('admin-database.actions')}</span></Table.Head>
-							{/if}
-						</Table.Row>
-					{/snippet}
-					{#each d.rows as row, ri (pkOf(row) + ri)}
-						<Table.Row>
-							{#each row as v, ci (ci)}
-								<Table.Cell
-									class="font-mono text-xs {editable && !d.columns[ci]?.sensitive
-										? 'cursor-text'
-										: ''}"
-									ondblclick={() => startEdit(ri, ci)}
-								>
-									{#if editing?.row === ri && editing.col === ci}
-										<div class="flex items-center gap-1">
-											<!-- svelte-ignore a11y_autofocus -->
-											<Input
-												class="h-7 min-w-40 font-mono text-xs"
+						</tr>
+					</thead>
+					<tbody>
+						{#each d.rows as row, ri (ri)}
+							<tr class={sel?.row === ri ? 'bg-muted/60' : 'hover:bg-muted/30'}>
+								<td class={rowNum}>{firstRow + ri + 1}</td>
+								{#each row as v, ci (ci)}
+									{@const active = sel?.row === ri && sel.col === ci}
+									<td
+										data-cell="{ri}:{ci}"
+										role="gridcell"
+										aria-selected={active}
+										class="{td} cursor-default {active
+											? 'relative bg-primary/10 outline-2 -outline-offset-2 outline-primary'
+											: ''} {editing?.row === ri && editing.col === ci ? 'p-0' : ''}"
+										onclick={() => {
+											if (!editing) select(ri, ci);
+										}}
+										ondblclick={() => startEdit(ri, ci)}
+									>
+										{#if editing?.row === ri && editing.col === ci}
+											<input
+												class="h-full w-full min-w-40 bg-background px-2 py-0.5 font-mono text-xs outline-none"
 												bind:value={editing.value}
 												onkeydown={editKey}
-												autofocus
+												onblur={commitEdit}
 												aria-label={d.columns[ci]?.name}
+												use:focusInput
 											/>
-											{#if d.columns[ci]?.nullable}
-												<Button size="sm" variant="ghost" onclick={() => saveEdit(null)}
-													>NULL</Button
-												>
-											{/if}
-										</div>
-									{:else}
-										{@render cell(v)}
-									{/if}
-								</Table.Cell>
-							{/each}
-							{#if editable}
-								<Table.Cell class="text-right">
-									<Button
-										size="icon"
-										variant="ghost"
-										aria-label={t('admin-database.deleteRow')}
-										onclick={() => {
-											deleteRowIndex = ri;
-											deleteOpen = true;
-										}}
-									>
-										<Trash2 />
-									</Button>
-								</Table.Cell>
-							{/if}
-						</Table.Row>
-					{/each}
-					{#snippet footer()}
-						<Pagination total={d.total} limit={d.size} pageParam="page" />
-					{/snippet}
-				</DataTable>
-			{/if}
-		</Tabs.Content>
-
-		<Tabs.Content value="structure" class="pt-2">
-			{#if data.data}
-				{@const d = data.data}
-				<DataTable caption={t('admin-database.columns')} title={selectedKey}>
-					{#snippet head()}
-						<Table.Row>
-							<Table.Head>{t('admin-database.column')}</Table.Head>
-							<Table.Head>{t('admin-database.type')}</Table.Head>
-							<Table.Head>{t('admin-database.nullable')}</Table.Head>
-							<Table.Head>{t('admin-database.reference')}</Table.Head>
-						</Table.Row>
-					{/snippet}
-					{#each d.columns as c (c.name)}
-						{@const fk = d.foreignKeys.find((f) => f.columns.includes(c.name))}
-						<Table.Row>
-							<Table.Cell class="font-mono text-xs">
-								{c.name}
-								{#if c.primaryKey}
-									<Badge variant="outline" class="ml-1">PK</Badge>
-								{/if}
-							</Table.Cell>
-							<Table.Cell class="font-mono text-xs">{c.type}</Table.Cell>
-							<Table.Cell
-								>{c.nullable ? t('admin-database.yes') : t('admin-database.no')}</Table.Cell
-							>
-							<Table.Cell class="font-mono text-xs">
-								{#if fk}
-									<a class="underline" href="?t={fk.refSchema}.{fk.refTable}">
-										{fk.refSchema}.{fk.refTable}({fk.refColumns.join(', ')})
-									</a>
-								{/if}
-							</Table.Cell>
-						</Table.Row>
-					{/each}
-				</DataTable>
-			{:else}
-				<p class="py-8 text-center text-sm text-muted-foreground">
-					{t('admin-database.chooseTable')}
-				</p>
-			{/if}
-		</Tabs.Content>
-
-		<Tabs.Content value="sql" class="space-y-3 pt-2">
-			<Textarea
-				bind:value={sqlText}
-				onkeydown={sqlKey}
-				rows={8}
-				spellcheck={false}
-				class="font-mono text-sm"
-				placeholder={SQL_EXAMPLE}
-				aria-label={t('admin-database.sqlLabel')}
-			/>
-			<div class="flex flex-wrap items-center gap-3">
-				<Button onclick={runSql} disabled={busy || !sqlText.trim()}>
-					<Play />
-					{t('admin-database.run')}
-				</Button>
-				<div class="flex items-center gap-2">
-					<Switch id="db-writable" bind:checked={writable} disabled={!unlocked} />
-					<Label for="db-writable">{t('admin-database.writable')}</Label>
-				</div>
-				<span class="text-xs text-muted-foreground">{t('admin-database.sqlHint')}</span>
+										{:else}
+											{@render value(v)}
+										{/if}
+									</td>
+								{/each}
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+				{#if d.rows.length === 0}
+					<p class="p-6 text-sm text-muted-foreground">{t('admin-database.noRows')}</p>
+				{/if}
 			</div>
-			{#if sqlError}
-				<Alert variant="destructive">
-					<AlertDescription class="font-mono text-xs whitespace-pre-wrap"
-						>{sqlError}</AlertDescription
-					>
-				</Alert>
-			{/if}
-			{#if sqlResult}
-				{@const res = sqlResult}
-				<DataTable
-					caption={t('admin-database.result')}
-					description={t('admin-database.rowCount', { count: res.rowCount }) +
-						(res.truncated ? ` · ${t('admin-database.truncated')}` : '')}
-					title={t('admin-database.result')}
-					empty={res.columns.length === 0}
-					emptyTitle={t('admin-database.rowCount', { count: res.rowCount })}
-				>
-					{#snippet head()}
-						<Table.Row>
-							{#each res.columns as c, i (i)}
-								<Table.Head class="font-mono">{c}</Table.Head>
-							{/each}
-						</Table.Row>
-					{/snippet}
-					{#each res.rows as row, ri (ri)}
-						<Table.Row>
-							{#each row as v, ci (ci)}
-								<Table.Cell class="font-mono text-xs">{@render cell(v)}</Table.Cell>
-							{/each}
-						</Table.Row>
-					{/each}
-				</DataTable>
-			{/if}
-		</Tabs.Content>
-	</Tabs.Root>
+			<!-- Statusleiste -->
+			<div
+				class="flex h-7 shrink-0 items-center gap-3 border-t border-border bg-muted/40 px-2 text-xs text-muted-foreground"
+			>
+				<span class="font-mono text-foreground">{selectedKey}</span>
+				{#if selColumn}
+					<span class="font-mono">{selColumn.name}: {selColumn.type}</span>
+					<span class="min-w-0 flex-1 truncate font-mono" title={selValue ?? undefined}>
+						{selValue === null ? NULL_TEXT : selValue}
+					</span>
+				{:else}
+					<span class="min-w-0 flex-1 truncate">
+						{d.readOnly
+							? t('admin-database.readOnlyHint')
+							: editable
+								? t('admin-database.editHint')
+								: t('admin-database.lockedHint')}
+					</span>
+				{/if}
+			</div>
+		{/if}
+	</section>
 </div>
 
 <Dialog.Root bind:open={unlockOpen}>
-	<Dialog.Content class="sm:max-w-md">
+	<Dialog.Content class="rounded-sm sm:max-w-md">
 		<form onsubmit={unlock} class="space-y-4">
 			<Dialog.Header>
 				<Dialog.Title>{t('admin-database.unlockTitle')}</Dialog.Title>
@@ -551,25 +734,25 @@
 </Dialog.Root>
 
 <Dialog.Root bind:open={insertOpen}>
-	<Dialog.Content class="max-h-[100dvh] overflow-y-auto sm:max-w-xl">
+	<Dialog.Content class="rounded-sm sm:max-w-xl">
 		<form onsubmit={insert} class="space-y-4">
 			<Dialog.Header>
 				<Dialog.Title>{t('admin-database.addRow')}</Dialog.Title>
 				<Dialog.Description>{t('admin-database.addRowHint')}</Dialog.Description>
 			</Dialog.Header>
-			{#each data.data?.columns ?? [] as c (c.name)}
+			{#each d?.columns ?? [] as c (c.name)}
 				{#if !c.sensitive}
 					<FormField label="{c.name} ({c.type})" id="db-insert-{c.name}">
 						<Input
 							id="db-insert-{c.name}"
-							class="font-mono text-sm"
+							class="rounded-sm font-mono text-sm"
 							value={insertValues[c.name] ?? ''}
 							oninput={(e) => (insertValues[c.name] = e.currentTarget.value)}
 						/>
 					</FormField>
 				{/if}
 			{/each}
-			<Dialog.Footer>
+			<Dialog.Footer class="sticky bottom-0">
 				<Button type="submit" disabled={busy}>{t('admin-database.save')}</Button>
 			</Dialog.Footer>
 		</form>

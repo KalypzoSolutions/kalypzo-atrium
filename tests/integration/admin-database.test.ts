@@ -89,6 +89,12 @@ describe('Datenbank-Browser', () => {
 		expect(d.tables.find((x) => x.table === 'audit_log')?.readOnly).toBe(true);
 		expect(d.data?.total).toBe(2);
 		expect(d.data?.readOnly).toBe(false);
+		// Spalte „key“ (Primärschlüssel von `permission`) ist kein Geheimnis
+		const perms = await load({
+			locals: await locals('admin'),
+			url: new URL(`${ORIGIN}/admin/database?t=public.permission&sort=key`)
+		});
+		expect(perms.data?.rows[0]?.[0]).toBe('core.ai.manage');
 		expect(d.data?.rows).toEqual([
 			['1', 'eins', '1', '••••'],
 			['2', 'zwei', null, null]

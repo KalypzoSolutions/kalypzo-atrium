@@ -16,7 +16,7 @@
 	"tabSql": "SQL",
 	"chooseTable": "Wähle links eine Tabelle.",
 	"readOnlyHint": "Diese Tabelle ist nur lesbar (geschützt oder ohne Primärschlüssel).",
-	"editHint": "Doppelklick auf ein Feld zum Bearbeiten, Enter speichert, Esc bricht ab.",
+	"editHint": "Klick wählt ein Feld, Doppelklick, Enter oder F2 bearbeitet, Pfeiltasten bewegen, Esc bricht ab.",
 	"lockedHint": "Zum Bearbeiten oben „Bearbeitung freigeben“ wählen.",
 	"noRows": "Keine Zeilen",
 	"filterRows": "Zeilen durchsuchen",
@@ -24,7 +24,6 @@
 	"addRowHint": "Leere Felder bekommen den Standardwert der Spalte.",
 	"save": "Speichern",
 	"inserted": "Zeile angelegt",
-	"actions": "Aktionen",
 	"deleteRow": "Zeile löschen",
 	"deleteTitle": "Zeile löschen?",
 	"deleteDescription": "Die Zeile wird endgültig gelöscht. Abhängige Daten können mitgelöscht werden oder das Löschen verhindern.",
@@ -55,5 +54,12 @@
 		"sqlEmpty": "Keine Abfrage angegeben",
 		"sqlSingle": "Lesend ist nur eine Anweisung erlaubt (kein „;“).",
 		"invalidJson": "Ungültige Daten"
-	}
+	},
+	"views": "Ansichten",
+	"refresh": "Neu laden",
+	"setNull": "NULL setzen",
+	"range": "{from}–{to} von {total}",
+	"prev": "Vorherige Seite",
+	"next": "Nächste Seite",
+	"primaryKey": "Primärschlüssel"
 }
