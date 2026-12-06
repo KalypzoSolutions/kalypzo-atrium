@@ -34,7 +34,7 @@ const PROTECTED = new Set([
 	'public.user_impersonation'
 ]);
 /** Spalten mit Geheimnissen werden im Raster nie im Klartext gezeigt */
-const SENSITIVE = /password|secret|token|hash|private|(^|_)key$/i;
+const SENSITIVE = /password|secret|token|hash|private/i;
 
 export interface TableSummary {
 	schema: string;
@@ -159,7 +159,8 @@ function columnsOf(info: TableInfo): TableColumn[] {
 	return info.columns.map((c) => ({
 		...c,
 		primaryKey: info.primaryKey.includes(c.name),
-		sensitive: SENSITIVE.test(c.name)
+		// Primärschlüssel nie maskieren: sie identifizieren die Zeile beim Bearbeiten
+		sensitive: !info.primaryKey.includes(c.name) && SENSITIVE.test(c.name)
 	}));
 }
 

@@ -16,7 +16,7 @@
 	"tabSql": "SQL",
 	"chooseTable": "Choose a table on the left.",
 	"readOnlyHint": "This table is read-only (protected or without primary key).",
-	"editHint": "Double-click a field to edit, Enter saves, Esc cancels.",
+	"editHint": "Click selects a field, double-click, Enter or F2 edits, arrow keys move, Esc cancels.",
 	"lockedHint": "To edit, choose “Unlock editing” above.",
 	"noRows": "No rows",
 	"filterRows": "Search rows",
@@ -24,7 +24,6 @@
 	"addRowHint": "Empty fields get the column's default value.",
 	"save": "Save",
 	"inserted": "Row added",
-	"actions": "Actions",
 	"deleteRow": "Delete row",
 	"deleteTitle": "Delete row?",
 	"deleteDescription": "The row will be deleted permanently. Dependent data may be deleted too or may block the deletion.",
@@ -55,5 +54,12 @@
 		"sqlEmpty": "No query given",
 		"sqlSingle": "Read-only mode allows a single statement only (no “;”).",
 		"invalidJson": "Invalid data"
-	}
+	},
+	"views": "Views",
+	"refresh": "Reload",
+	"setNull": "Set NULL",
+	"range": "{from}–{to} of {total}",
+	"prev": "Previous page",
+	"next": "Next page",
+	"primaryKey": "Primary key"
 }
