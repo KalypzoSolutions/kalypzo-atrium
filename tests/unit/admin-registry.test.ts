@@ -25,6 +25,7 @@ const ALL_PERMISSIONS = [
 	'core.audit.view',
 	'core.system.reset',
 	'core.system.backup',
+	'core.system.database',
 	'core.privacy.export'
 ];
 
