@@ -301,6 +301,14 @@ export const ADMIN_ENTRIES: readonly AdminEntry[] = [
 		nav: true
 	}),
 	entry({
+		id: 'database',
+		section: 'maintenance',
+		href: '/admin/database',
+		icon: 'database',
+		permission: 'core.system.database',
+		nav: true
+	}),
+	entry({
 		id: 'privacy',
 		section: 'people',
 		href: '/admin/privacy',

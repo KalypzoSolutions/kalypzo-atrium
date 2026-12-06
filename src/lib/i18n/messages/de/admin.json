@@ -128,6 +128,11 @@
 			"description": "Alle Daten verschlüsselt sichern und wiederherstellen oder zusammenführen.",
 			"keywords": "Sicherung, Backup, Export, Import, Wiederherstellen, Umzug"
 		},
+		"database": {
+			"label": "Datenbank",
+			"description": "Tabellen und Zeilen ansehen, Felder bearbeiten und SQL ausführen.",
+			"keywords": "Datenbank, SQL, Tabelle, Zeilen, Editor, Abfrage, Postgres"
+		},
 		"privacy": {
 			"label": "Datenauskunft",
 			"description": "Alle Daten einer Person exportieren (Auskunft und Datenübertragbarkeit, DSGVO).",

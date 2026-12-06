@@ -128,6 +128,11 @@
 			"description": "Back up all data encrypted and restore or merge it.",
 			"keywords": "backup, export, import, restore, migration"
 		},
+		"database": {
+			"label": "Database",
+			"description": "Browse tables and rows, edit fields and run SQL.",
+			"keywords": "database, SQL, table, rows, editor, query, postgres"
+		},
 		"privacy": {
 			"label": "Data access request",
 			"description": "Export all data about a person (access and data portability, GDPR).",

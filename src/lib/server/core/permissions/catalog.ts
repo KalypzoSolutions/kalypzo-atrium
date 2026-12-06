@@ -34,6 +34,7 @@ const CORE_PERMISSION_KEYS = [
 	'core.system.reset',
 	'core.system.backup',
 	'core.maintenance.access',
+	'core.system.database',
 	'core.privacy.export'
 ] as const;
 
@@ -66,6 +67,8 @@ export const ADMIN_ROLE_ID = 'role_administrator';
 export const PRIVILEGED_PERMISSIONS: ReadonlySet<string> = new Set([
 	'core.system.backup',
 	'core.system.reset',
+	// Datenbank direkt lesen und (nach Freigabe) beliebig ändern
+	'core.system.database',
 	// Liest sämtliche Daten einer Person, auch Gesundheitsdaten (#30)
 	'core.privacy.export',
 	// Fremder Modulcode läuft mit vollen Rechten im Server (Kalypzo Atrium)

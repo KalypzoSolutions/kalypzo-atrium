@@ -30,6 +30,7 @@
 		"core.audit.view": "View audit logs",
 		"core.system.reset": "Reset data areas (preview, password, mandatory export and confirmation word)",
 		"core.system.backup": "Backup: full export (encrypted, incl. credentials) and import (restore/merge)",
+		"core.system.database": "Database: view all tables, run read-only SQL and, after re-authentication, edit fields, insert/delete rows and run writing SQL",
 		"core.privacy.export": "Data access request (Art. 15/20 GDPR): export all data of a person from all modules (incl. health data)",
 		"core.auth.manage": "Manage sign-in providers (Google, OIDC …) – privileged, since a custom provider can allow signing in to other people's accounts",
 		"core.maintenance.access": "Sign in and work during maintenance, and switch maintenance mode on and off"

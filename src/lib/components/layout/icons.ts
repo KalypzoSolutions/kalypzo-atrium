@@ -6,6 +6,7 @@ import Briefcase from '@lucide/svelte/icons/briefcase';
 import Calendar from '@lucide/svelte/icons/calendar';
 import ChartBar from '@lucide/svelte/icons/chart-bar';
 import Cloud from '@lucide/svelte/icons/cloud';
+import Database from '@lucide/svelte/icons/database';
 import DatabaseBackup from '@lucide/svelte/icons/database-backup';
 import Download from '@lucide/svelte/icons/download';
 import FileText from '@lucide/svelte/icons/file-text';
@@ -54,6 +55,7 @@ const ICONS: Record<string, Icon> = {
 	file: FileText,
 	folder: Folder,
 	globe: Globe,
+	database: Database,
 	'database-backup': DatabaseBackup,
 	'hard-drive': HardDrive,
 	home: House,
